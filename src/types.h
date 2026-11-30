@@ -1,10 +1,3 @@
-/*
- * File: types.h
- * Project: Multi-Domain Seat Reservation System (Bus, Train, Airline)
- * Author: Muhammad Ahmad Ali (2601616)
- * Description: Core constants, enum classes, and nested structs shared across all modules.
- */
-
 #ifndef TYPES_H
 #define TYPES_H
 
@@ -14,6 +7,14 @@ using namespace std;
 const int MAX_SCHEDULES = 50; // Maximum number of schedules allowed
 const int MAX_BOOKINGS = 500; // Maximum number of bookings allowed
 
+
+// Bus seat layout
+const int BUS_ROWS = 14;
+const int BUS_COLUMNS = 4;
+
+// Bus Total Seats
+const int BUS_TOTAL_SEATS = BUS_ROWS * BUS_COLUMNS;
+
 // Supported transportation modes
 enum class DomainType
 {
@@ -22,7 +23,7 @@ enum class DomainType
     AIRLINE
 };
 
-// Available seat classes for each transportation mode
+// Current state of a seat
 enum class SeatState
 {
     Available,
@@ -60,7 +61,7 @@ Represents a single seat inside a 2-D schedule grid
 struct Seat
 {
     string seatCode;  // Unique identifier for the seat (e.g., "A1", "B2")
-    SeatState state;  // Current state of the seat (Available, Booked, Reserved
+    SeatState state;  // Current state of the seat (Available, Booked, Reserved)
     SeatTier tier;    // Tier of the seat (Standard, Executive, Economy, etc.)
     string bookingID; // ID of the booking associated with the seat (if any)
 };
@@ -90,3 +91,5 @@ struct Booking
     double amountPaid;       // Amount paid for the booking
     bool active;             // Indicates if the booking is active or canceled
 };
+
+#endif
