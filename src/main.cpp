@@ -1,8 +1,23 @@
 // Code by Team Lead - Ahmad!
 
 #include <iostream>
+#include "booking.h"
+
 using namespace std;
+
 int main()
 {
-    cout << "MAIN FILE!, in which the actual Implementation if the system is to be imported th functions are declared in the file_io.h file." << endl;
+    // Initialize all 56 bus seats.
+    initializeBusSeats();
+
+    // Display the initial seat map.
+    displayBusSeatMap();
+
+    // Book one seat.
+    bookSeat();
+
+    // Display the map again to see the changed seat.
+    displayBusSeatMap();
+
+    return 0;
 }
