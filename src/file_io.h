@@ -13,7 +13,7 @@ using namespace std;
 
 // Allocation a 2-D Seat grid of size [rows][cols] and sets seats to Available ("A1", "A2", etc.)
 
-Seat **allocateSearGrid(int rows, int cols);
+Seat **allocateSeatGrid(int rows, int cols);
 
 // Frees a dynamically allocated 2-D Seat grid using delete[] (Array of pointers to arrays).
 void freeSeatGrid(Seat **grid, int rows);

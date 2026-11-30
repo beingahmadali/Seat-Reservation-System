@@ -31,8 +31,6 @@ seat-reservation-system/
 │   └── system.log           # Append-only activity and error log
 ├── .gitignore               # Ignores build artifacts (.exe, .o, temporary files)
 └── README.md                # Project overview, team roles, structure, and technical stack
-```
-
 
 Expected Output:
 ==================================================
@@ -66,3 +64,4 @@ Seat Grid for B-101 (Islamabad-Lahore) - Standard: 2500 | Executive: 3250
   Row C [ C1 ]   [ C2 ]   [ C3 ]   [ C4 ]
 
   Legend: [A1] = Available   [XX] = Booked
+```
