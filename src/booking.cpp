@@ -1,4 +1,4 @@
-#include "booking.h"
+#include "booking.h" // Import the booking.h pre-defined functions and structures for booking operations.
 
 #include <iostream>
 #include <string>
@@ -470,7 +470,7 @@ void loadBookings(const string &filePath)
         tier = line.substr(0, position);
         line.erase(0, position + 1);
 
-       int loadedBooking.tier = parseSeatTier(tier);
+        int loadedBooking.tier = parseSeatTier(tier);
 
         // Booking time
         position = line.find(",");
@@ -515,7 +515,7 @@ void loadBookings(const string &filePath)
 
     file.close();
 
-    cout << bookingCount << " booking(s) loaded successfully.\n";
+    // cout << bookingCount << " booking(s) loaded successfully.\n";
 }
 
 // ------------------------------------------------------------
@@ -854,7 +854,6 @@ void cancelBooking()
 // ------------------------------------------------------------
 == == == =
 
->>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
              int countActiveBookings(int index)
 {
 
@@ -878,8 +877,6 @@ void cancelBooking()
 // Get total number of active bookings
 // ------------------------------------------------------------
 == == == =
-
->>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
              int getTotalActiveBookings()
 {
     return countActiveBookings(0);
