@@ -7,7 +7,6 @@
 
 using namespace std;
 
-
 // ------------------------------------------------------------
 // Global seat map and booking storage
 // ------------------------------------------------------------
@@ -20,7 +19,6 @@ Booking bookings[MAX_BOOKINGS];
 
 // Number of bookings currently stored in the array
 int bookingCount = 0;
-
 
 // ------------------------------------------------------------
 // Initialize all bus seats
@@ -46,7 +44,6 @@ void initializeBusSeats()
         }
     }
 }
-
 
 // ------------------------------------------------------------
 // Display the 2-D bus seat map
@@ -110,11 +107,11 @@ void displayBusSeatMap()
         cout << endl;
     }
 
-    cout << "\n" << GREEN << "[A] Available" << RESET
+    cout << "\n"
+         << GREEN << "[A] Available" << RESET
          << "   " << RED << "[B] Booked" << RESET
          << "   " << YELLOW << "[R] Reserved" << RESET << endl;
 }
-
 
 // ------------------------------------------------------------
 // Validate the seat code entered by the user
@@ -145,7 +142,6 @@ bool isValidSeatCode(string seatCode)
     return true;
 }
 
-
 // ------------------------------------------------------------
 // Convert a seat code into its array position
 //
@@ -159,11 +155,10 @@ SeatPos getSeatPosition(string seatCode)
     SeatPos position;
 
     position.row = seatCode[0] - 'A';
-    position.column = seatCode[1] - '1';
+    position.col = seatCode[1] - '1';
 
     return position;
 }
-
 
 // ------------------------------------------------------------
 // Check whether a seat position is inside the array
@@ -175,14 +170,13 @@ bool isValidSeatPosition(SeatPos position, int rows, int columns)
         return false;
     }
 
-    if (position.column < 0 || position.column >= columns)
+    if (position.col < 0 || position.col >= columns)
     {
         return false;
     }
 
     return true;
 }
-
 
 // ------------------------------------------------------------
 // Convert SeatTier enum into text
@@ -204,7 +198,6 @@ string seatTierToString(SeatTier tier)
 
     return "Unknown";
 }
-
 
 // ------------------------------------------------------------
 // Convert text into SeatTier enum
@@ -228,7 +221,6 @@ SeatTier parseSeatTier(string tier)
     return SeatTier::Standard;
 }
 
-
 // ------------------------------------------------------------
 // Calculate fare according to selected bus tier
 // ------------------------------------------------------------
@@ -251,7 +243,6 @@ double calculateFare(SeatTier tier)
     return 2500;
 }
 
-
 // ------------------------------------------------------------
 // Calculate discount
 // ------------------------------------------------------------
@@ -261,7 +252,6 @@ double calculateDiscount(double fare)
     // This function is kept because it is part of your project.
     return 0;
 }
-
 
 // ------------------------------------------------------------
 // Generate a new booking ID
@@ -275,7 +265,6 @@ string generateBookingID()
 
     return "BKG-" + to_string(number);
 }
-
 
 // ------------------------------------------------------------
 // Get current date and time
@@ -326,51 +315,49 @@ string getCurrentDateTime()
     return dateTime;
 }
 
-
 // ------------------------------------------------------------
 // Save all bookings to bookings.csv
 // ------------------------------------------------------------
 
-void saveBookings(
-    const string &filePath,
-    const Booking bookings[],
-    int bookingCount)
-{
-    // Open the CSV file for writing.
-    ofstream file(filePath);
+// void saveBookings(
+//     const string &filePath,
+//     const Booking bookings[],
+//     int bookingCount)
+// {
+//     // Open the CSV file for writing.
+//     ofstream file(filePath);
 
-    // Check whether the file opened successfully.
-    if (!file)
-    {
-        cout << "Error: Could not open bookings file.\n";
-        return;
-    }
+//     // Check whether the file opened successfully.
+//     if (!file)
+//     {
+//         cout << "Error: Could not open bookings file.\n";
+//         return;
+//     }
 
-    // Write the CSV header.
-    file << "BookingID,ScheduleID,PassengerName,PassengerContact,CNIC,"
-         << "Row,Column,Tier,BookingTime,AmountPaid,Active\n";
+//     // Write the CSV header.
+//     file << "BookingID,ScheduleID,PassengerName,PassengerContact,CNIC,"
+//          << "Row,Column,Tier,BookingTime,AmountPaid,Active\n";
 
-    // Write each booking from the array into the CSV file.
-    for (int i = 0; i < bookingCount; i++)
-    {
-        file << bookings[i].bookingID << ","
-             << bookings[i].scheduleID << ","
-             << bookings[i].passengerName << ","
-             << bookings[i].passengerContact << ","
-             << bookings[i].cnicNumber << ","
-             << bookings[i].position.row << ","
-             << bookings[i].position.column << ","
-             << seatTierToString(bookings[i].tier) << ","
-             << bookings[i].bookingTime << ","
-             << bookings[i].amountPaid << ","
-             << bookings[i].active
-             << "\n";
-    }
+//     // Write each booking from the array into the CSV file.
+//     for (int i = 0; i < bookingCount; i++)
+//     {
+//         file << bookings[i].bookingID << ","
+//              << bookings[i].scheduleID << ","
+//              << bookings[i].passengerName << ","
+//              << bookings[i].passengerContact << ","
+//              << bookings[i].cnicNumber << ","
+//              << bookings[i].position.row << ","
+//              << bookings[i].position.column << ","
+//              << seatTierToString(bookings[i].tier) << ","
+//              << bookings[i].bookingTime << ","
+//              << bookings[i].amountPaid << ","
+//              << bookings[i].active
+//              << "\n";
+//     }
 
-    // Close the file after saving.
-    file.close();
-}
-
+//     // Close the file after saving.
+//     file.close();
+// }
 
 // ------------------------------------------------------------
 // Load all bookings from bookings.csv
@@ -454,7 +441,7 @@ void loadBookings(const string &filePath)
         column = line.substr(0, position);
         line.erase(0, position + 1);
 
-        loadedBooking.position.column = stoi(column);
+        loadedBooking.position.col = stoi(column);
 
         // Seat tier
         position = line.find(",");
@@ -491,7 +478,7 @@ void loadBookings(const string &filePath)
                 BUS_COLUMNS))
         {
             int rowIndex = loadedBooking.position.row;
-            int columnIndex = loadedBooking.position.column;
+            int columnIndex = loadedBooking.position.col;
 
             busSeats[rowIndex][columnIndex].state =
                 SeatState::Booked;
@@ -519,7 +506,6 @@ void bookSeat(string scheduleID)
     cout << "\nEnter seat code: ";
     cin >> seatCode;
 
-
     // --------------------------------------------------------
     // Step 1: Validate the seat code
     // --------------------------------------------------------
@@ -532,13 +518,11 @@ void bookSeat(string scheduleID)
         return;
     }
 
-
     // --------------------------------------------------------
     // Step 2: Convert seat code into array position
     // --------------------------------------------------------
 
     SeatPos position = getSeatPosition(seatCode);
-
 
     // Extra safety check
     if (!isValidSeatPosition(position, BUS_ROWS, BUS_COLUMNS))
@@ -548,13 +532,11 @@ void bookSeat(string scheduleID)
         return;
     }
 
-
     // --------------------------------------------------------
     // Step 3: Check whether the seat is already booked
     // --------------------------------------------------------
 
-    if (busSeats[position.row][position.column].state
-        != SeatState::Available)
+    if (busSeats[position.row][position.col].state != SeatState::Available)
     {
         cout << "Error: Seat " << seatCode
              << " is already booked or reserved.\n";
@@ -562,13 +544,11 @@ void bookSeat(string scheduleID)
         return;
     }
 
-
     // --------------------------------------------------------
     // Step 4: Create a new Booking object
     // --------------------------------------------------------
 
     Booking newBooking;
-
 
     // --------------------------------------------------------
     // Step 5: Generate booking ID
@@ -576,13 +556,11 @@ void bookSeat(string scheduleID)
 
     newBooking.bookingID = generateBookingID();
 
+    // --------------------------------------------------------
+    // Step 6: Store the automatically selected schedule ID
+    // --------------------------------------------------------
 
-  // --------------------------------------------------------
-// Step 6: Store the automatically selected schedule ID
-// --------------------------------------------------------
-
-newBooking.scheduleID = scheduleID;
-
+    newBooking.scheduleID = scheduleID;
 
     // --------------------------------------------------------
     // Step 7: Get passenger information
@@ -599,13 +577,11 @@ newBooking.scheduleID = scheduleID;
     cout << "Enter CNIC number: ";
     getline(cin, newBooking.cnicNumber);
 
-
     // --------------------------------------------------------
     // Step 8: Store the seat position
     // --------------------------------------------------------
 
     newBooking.position = position;
-
 
     // --------------------------------------------------------
     // Step 9: Ask the user to select a bus tier
@@ -620,7 +596,6 @@ newBooking.scheduleID = scheduleID;
 
     cout << "Enter your choice: ";
     cin >> tierChoice;
-
 
     // Validate the tier choice
     if (tierChoice == 1)
@@ -642,7 +617,6 @@ newBooking.scheduleID = scheduleID;
         return;
     }
 
-
     // --------------------------------------------------------
     // Step 10: Calculate fare
     // --------------------------------------------------------
@@ -653,20 +627,17 @@ newBooking.scheduleID = scheduleID;
 
     newBooking.amountPaid = fare - discount;
 
-
     // --------------------------------------------------------
     // Step 11: Store booking time
     // --------------------------------------------------------
 
     newBooking.bookingTime = getCurrentDateTime();
 
-
     // --------------------------------------------------------
     // Step 12: Mark booking as active
     // --------------------------------------------------------
 
     newBooking.active = true;
-
 
     // --------------------------------------------------------
     // Step 13: Add booking to bookings array
@@ -683,20 +654,18 @@ newBooking.scheduleID = scheduleID;
 
     bookingCount++;
 
-
     // --------------------------------------------------------
     // Step 14: Mark the seat as booked
     // --------------------------------------------------------
 
-    busSeats[position.row][position.column].state =
+    busSeats[position.row][position.col].state =
         SeatState::Booked;
 
-    busSeats[position.row][position.column].tier =
+    busSeats[position.row][position.col].tier =
         newBooking.tier;
 
-    busSeats[position.row][position.column].bookingID =
+    busSeats[position.row][position.col].bookingID =
         newBooking.bookingID;
-
 
     // --------------------------------------------------------
     // Step 15: Save all bookings to CSV
@@ -705,9 +674,7 @@ newBooking.scheduleID = scheduleID;
     saveBookings(
         "data/bookings.csv",
         bookings,
-        bookingCount
-    );
-
+        bookingCount);
 
     // --------------------------------------------------------
     // Step 16: Display booking confirmation
@@ -730,13 +697,12 @@ newBooking.scheduleID = scheduleID;
     cout << "\nBooking saved successfully.\n";
 }
 
-
 // ------------------------------------------------------------
 // Cancel booking
 // ------------------------------------------------------------
 void cancelBooking()
 {
-   string bookingID;
+    string bookingID;
 
     cout << "\nEnter Booking ID to cancel: ";
     cin >> bookingID;
@@ -769,7 +735,7 @@ void cancelBooking()
 
     // Get the seat position of the booking
     int row = bookings[foundIndex].position.row;
-    int column = bookings[foundIndex].position.column;
+    int column = bookings[foundIndex].position.col;
 
     // Change the seat back to Available
     busSeats[row][column].state = SeatState::Available;
@@ -791,7 +757,6 @@ void cancelBooking()
     // is tested.
 }
 
-
 // ------------------------------------------------------------
 // Search booking
 // ------------------------------------------------------------
@@ -800,7 +765,7 @@ void searchBooking()
     string searchValue;
 
     cout << "\nEnter Booking ID, CNIC, passenger name, or contact number: ";
-  
+
     getline(cin, searchValue);
 
     bool found = false;
@@ -827,7 +792,7 @@ void searchBooking()
 
             cout << "Seat             : "
                  << rowLetter
-                 << bookings[i].position.column + 1
+                 << bookings[i].position.col + 1
                  << endl;
 
             cout << "Seat Tier        : "
@@ -856,8 +821,6 @@ void searchBooking()
     }
 }
 
-
-
 // ------------------------------------------------------------
 // Recursively count active bookings
 // ------------------------------------------------------------
@@ -882,7 +845,6 @@ int countActiveBookings(int index)
     // Recursively check the remaining bookings
     return currentBooking + countActiveBookings(index + 1);
 }
-
 
 // ------------------------------------------------------------
 // Get total number of active bookings

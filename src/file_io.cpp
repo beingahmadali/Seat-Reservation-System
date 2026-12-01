@@ -208,12 +208,11 @@ namespace
                 continue; // Load only BUS bookings during the Bus stage
             }
 
-            // loadBookings ke andar (b populate karte waqt):
             Booking b;
             b.bookingID = bId;
             b.scheduleID = sId;
             b.passengerName = name;
-            b.passengerContact = ""; // Agar CSV mein contact column ho toh wahan se bharo
+            b.passengerContact = ""; 
             b.cnicNumber = cnic;
             b.position.row = stoi(rowStr);
             b.position.col = stoi(colStr);
