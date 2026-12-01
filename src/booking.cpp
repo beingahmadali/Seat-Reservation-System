@@ -246,10 +246,9 @@ double calculateFare(SeatTier tier)
 // ------------------------------------------------------------
 // Calculate discount
 // ------------------------------------------------------------
-double calculateDiscount(double fare)
+double calculateDiscount(double)
 {
     // No discount for now.
-    // This function is kept because it is part of your project.
     return 0;
 }
 
@@ -338,6 +337,7 @@ string getCurrentDateTime()
 //     file << "BookingID,ScheduleID,PassengerName,PassengerContact,CNIC,"
 //          << "Row,Column,Tier,BookingTime,AmountPaid,Active\n";
 
+<<<<<<< HEAD
 //     // Write each booking from the array into the CSV file.
 //     for (int i = 0; i < bookingCount; i++)
 //     {
@@ -354,13 +354,35 @@ string getCurrentDateTime()
 //              << bookings[i].active
 //              << "\n";
 //     }
+=======
+    // Write each booking from the array into the CSV file.
+    for (int i = 0; i < bookingCount; i++)
+    {
+        file << bookings[i].bookingID << ","
+             << bookings[i].scheduleID << ","
+             << bookings[i].passengerName << ","
+             << bookings[i].passengerContact << ","
+             << bookings[i].cnicNumber << ","
+             << bookings[i].position.row << ","
+             << bookings[i].position.col << ","
+             << seatTierToString(bookings[i].tier) << ","
+             << bookings[i].bookingTime << ","
+             << bookings[i].amountPaid << ","
+             << bookings[i].active
+             << "\n";
+    }
+
+    // Close the file after saving.
+    file.close();
+}
+>>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
 
 //     // Close the file after saving.
 //     file.close();
 // }
 
 // ------------------------------------------------------------
-// Load all bookings from bookings.csv
+// Load all bookings to bookings.csv
 // ------------------------------------------------------------
 
 void loadBookings(const string &filePath)
@@ -536,7 +558,12 @@ void bookSeat(string scheduleID)
     // Step 3: Check whether the seat is already booked
     // --------------------------------------------------------
 
+<<<<<<< HEAD
     if (busSeats[position.row][position.col].state != SeatState::Available)
+=======
+    if (busSeats[position.row][position.col].state
+        != SeatState::Available)
+>>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
     {
         cout << "Error: Seat " << seatCode
              << " is already booked or reserved.\n";
@@ -740,7 +767,6 @@ void cancelBooking()
     // Change the seat back to Available
     busSeats[row][column].state = SeatState::Available;
 
-    // Remove the booking from the array by shifting later bookings
     for (int i = foundIndex; i < bookingCount - 1; i++)
     {
         bookings[i] = bookings[i + 1];
@@ -748,18 +774,21 @@ void cancelBooking()
 
     bookingCount--;
 
-    // Rewrite the CSV file without the cancelled booking
     saveBookings("data/bookings.csv", bookings, bookingCount);
 
     cout << "\nBooking " << bookingID << " cancelled successfully.\n";
     cout << "Seat " << busSeats[row][column].seatCode
          << " is now available.\n";
-    // is tested.
+
 }
+<<<<<<< HEAD
 
 // ------------------------------------------------------------
 // Search booking
 // ------------------------------------------------------------
+=======
+\
+>>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
 void searchBooking()
 {
     string searchValue;
@@ -821,20 +850,21 @@ void searchBooking()
     }
 }
 
+<<<<<<< HEAD
 // ------------------------------------------------------------
 // Recursively count active bookings
 // ------------------------------------------------------------
+=======
+
+>>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
 int countActiveBookings(int index)
 {
-    // Base case:
-    // When index reaches bookingCount, there are no more
-    // bookings to check.
+   
     if (index >= bookingCount)
     {
         return 0;
     }
 
-    // Count the current booking if it is active
     int currentBooking = 0;
 
     if (bookings[index].active)
@@ -842,13 +872,16 @@ int countActiveBookings(int index)
         currentBooking = 1;
     }
 
-    // Recursively check the remaining bookings
     return currentBooking + countActiveBookings(index + 1);
 }
 
+<<<<<<< HEAD
 // ------------------------------------------------------------
 // Get total number of active bookings
 // ------------------------------------------------------------
+=======
+
+>>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
 int getTotalActiveBookings()
 {
     return countActiveBookings(0);
