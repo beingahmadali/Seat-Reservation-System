@@ -1,3 +1,4 @@
+
 #include "booking.h" // Import the booking.h pre-defined functions and structures for booking operations.
 
 #include <iostream>
@@ -317,80 +318,55 @@ string getCurrentDateTime()
 // ------------------------------------------------------------
 // Save all bookings to bookings.csv
 // ------------------------------------------------------------
-
-// void saveBookings(
-//     const string &filePath,
-//     const Booking bookings[],
-//     int bookingCount)
-// {
-//     // Open the CSV file for writing.
-//     ofstream file(filePath);
-
-//     // Check whether the file opened successfully.
-//     if (!file)
-//     {
-//         cout << "Error: Could not open bookings file.\n";
-//         return;
-//     }
-
-//     // Write the CSV header.
-//     file << "BookingID,ScheduleID,PassengerName,PassengerContact,CNIC,"
-//          << "Row,Column,Tier,BookingTime,AmountPaid,Active\n";
-
-<<<<<<< HEAD
-//     // Write each booking from the array into the CSV file.
-//     for (int i = 0; i < bookingCount; i++)
-//     {
-//         file << bookings[i].bookingID << ","
-//              << bookings[i].scheduleID << ","
-//              << bookings[i].passengerName << ","
-//              << bookings[i].passengerContact << ","
-//              << bookings[i].cnicNumber << ","
-//              << bookings[i].position.row << ","
-//              << bookings[i].position.column << ","
-//              << seatTierToString(bookings[i].tier) << ","
-//              << bookings[i].bookingTime << ","
-//              << bookings[i].amountPaid << ","
-//              << bookings[i].active
-//              << "\n";
-//     }
-== == == =
-             // Write each booking from the array into the CSV file.
-    for (int i = 0; i < bookingCount; i++)
+void saveBookings(
+    const string &filePath,
+    const Booking bookings[],
+    int bookingCount)
 {
-    file << bookings[i].bookingID << ","
-         << bookings[i].scheduleID << ","
-         << bookings[i].passengerName << ","
-         << bookings[i].passengerContact << ","
-         << bookings[i].cnicNumber << ","
-         << bookings[i].position.row << ","
-         << bookings[i].position.col << ","
-         << seatTierToString(bookings[i].tier) << ","
-         << bookings[i].bookingTime << ","
-         << bookings[i].amountPaid << ","
-         << bookings[i].active
-         << "\n";
+    // Open the CSV file for writing
+    ofstream file(filePath);
+
+    // Check whether the file opened successfully
+    if (!file)
+    {
+        cout << "Error: Could not open bookings file.\n";
+        return;
+    }
+
+    // Write the CSV header
+    file << "BookingID,ScheduleID,PassengerName,PassengerContact,CNIC,"
+         << "Row,Column,Tier,BookingTime,AmountPaid,Active\n";
+
+    // Write each booking from the array into the CSV file
+    for (int i = 0; i < bookingCount; i++)
+    {
+        file << bookings[i].bookingID << ","
+             << bookings[i].scheduleID << ","
+             << bookings[i].passengerName << ","
+             << bookings[i].passengerContact << ","
+             << bookings[i].cnicNumber << ","
+             << bookings[i].position.row << ","
+             << bookings[i].position.col << ","
+             << seatTierToString(bookings[i].tier) << ","
+             << bookings[i].bookingTime << ","
+             << bookings[i].amountPaid << ","
+             << bookings[i].active
+             << "\n";
+    }
+
+    // Close the file after saving
+    file.close();
 }
 
-// Close the file after saving.
-file.close();
-}
->>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-
-//     // Close the file after saving.
-//     file.close();
-// }
-
 // ------------------------------------------------------------
-// Load all bookings to bookings.csv
+// Load all bookings from bookings.csv
 // ------------------------------------------------------------
-
 void loadBookings(const string &filePath)
 {
-    // Open the CSV file for reading.
+    // Open the CSV file for reading
     ifstream file(filePath);
 
-    // Check whether the file opened successfully.
+    // Check whether the file opened successfully
     if (!file)
     {
         cout << "No bookings file found. Starting with empty bookings.\n";
@@ -400,13 +376,13 @@ void loadBookings(const string &filePath)
     string line;
 
     // Read and ignore the first line because it contains
-    // the CSV column names.
+    // the CSV column names
     getline(file, line);
 
-    // Start with an empty booking array.
+    // Start with an empty booking array
     bookingCount = 0;
 
-    // Read the file one line at a time.
+    // Read the file one line at a time
     while (getline(file, line))
     {
         if (bookingCount >= MAX_BOOKINGS)
@@ -417,13 +393,13 @@ void loadBookings(const string &filePath)
 
         Booking loadedBooking;
 
-        // Temporary variables used to read CSV values.
+        // Temporary variables used to read CSV values
         string row;
         string column;
         string tier;
         string active;
 
-        // Read each value separated by commas.
+        // Read each value separated by commas
         size_t position = 0;
 
         // Booking ID
@@ -460,7 +436,7 @@ void loadBookings(const string &filePath)
 
         // Column
         position = line.find(",");
-        col = line.substr(0, position);
+        column = line.substr(0, position);
         line.erase(0, position + 1);
 
         loadedBooking.position.col = stoi(column);
@@ -470,7 +446,7 @@ void loadBookings(const string &filePath)
         tier = line.substr(0, position);
         line.erase(0, position + 1);
 
-        int loadedBooking.tier = parseSeatTier(tier);
+        loadedBooking.tier = parseSeatTier(tier);
 
         // Booking time
         position = line.find(",");
@@ -485,7 +461,7 @@ void loadBookings(const string &filePath)
         // Active status
         loadedBooking.active = (line == "1");
 
-        // Store the loaded booking in the global array.
+        // Store the loaded booking in the global array
         bookings[bookingCount] = loadedBooking;
         bookingCount++;
 
@@ -515,7 +491,7 @@ void loadBookings(const string &filePath)
 
     file.close();
 
-    // cout << bookingCount << " booking(s) loaded successfully.\n";
+    cout << bookingCount << " booking(s) loaded successfully.\n";
 }
 
 // ------------------------------------------------------------
@@ -558,17 +534,13 @@ void bookSeat(string scheduleID)
     // Step 3: Check whether the seat is already booked
     // --------------------------------------------------------
 
-<<<<<<< HEAD
     if (busSeats[position.row][position.col].state != SeatState::Available)
-        == == == =
-                     if (busSeats[position.row][position.col].state != SeatState::Available)
->>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-        {
-            cout << "Error: Seat " << seatCode
-                 << " is already booked or reserved.\n";
+    {
+        cout << "Error: Seat " << seatCode
+             << " is already booked or reserved.\n";
 
-            return;
-        }
+        return;
+    }
 
     // --------------------------------------------------------
     // Step 4: Create a new Booking object
@@ -766,6 +738,8 @@ void cancelBooking()
     // Change the seat back to Available
     busSeats[row][column].state = SeatState::Available;
 
+    // Remove the booking from the array by shifting
+    // all later bookings one position to the left
     for (int i = foundIndex; i < bookingCount - 1; i++)
     {
         bookings[i] = bookings[i + 1];
@@ -773,26 +747,24 @@ void cancelBooking()
 
     bookingCount--;
 
+    // Save the updated booking array to the CSV file
     saveBookings("data/bookings.csv", bookings, bookingCount);
 
     cout << "\nBooking " << bookingID << " cancelled successfully.\n";
     cout << "Seat " << busSeats[row][column].seatCode
          << " is now available.\n";
 }
-<<<<<<< HEAD
 
 // ------------------------------------------------------------
 // Search booking
 // ------------------------------------------------------------
-== == == =
-\
->>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-             void searchBooking()
+void searchBooking()
 {
     string searchValue;
 
     cout << "\nEnter Booking ID, CNIC, passenger name, or contact number: ";
 
+    // Read the complete input, including spaces in names
     getline(cin, searchValue);
 
     bool found = false;
@@ -848,15 +820,12 @@ void cancelBooking()
     }
 }
 
-<<<<<<< HEAD
 // ------------------------------------------------------------
 // Recursively count active bookings
 // ------------------------------------------------------------
-== == == =
-
-             int countActiveBookings(int index)
+int countActiveBookings(int index)
 {
-
+    // Base case: reached the end of the array
     if (index >= bookingCount)
     {
         return 0;
@@ -864,20 +833,20 @@ void cancelBooking()
 
     int currentBooking = 0;
 
+    // Count this booking if it is active
     if (bookings[index].active)
     {
         currentBooking = 1;
     }
 
+    // Recursively check the next booking
     return currentBooking + countActiveBookings(index + 1);
 }
 
-<<<<<<< HEAD
 // ------------------------------------------------------------
 // Get total number of active bookings
 // ------------------------------------------------------------
-== == == =
-             int getTotalActiveBookings()
+int getTotalActiveBookings()
 {
     return countActiveBookings(0);
 }
