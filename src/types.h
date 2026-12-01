@@ -52,7 +52,7 @@ Nested Structs for Seat Position, Seat Details, and Schedule Information
 struct SeatPos
 {
     int row;    // Row number of the seat
-    int column; // Column number of the seat
+    int col; // Column number of the seat
 };
 
 /*
