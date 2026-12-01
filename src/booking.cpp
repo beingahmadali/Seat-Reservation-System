@@ -354,26 +354,26 @@ string getCurrentDateTime()
 //              << bookings[i].active
 //              << "\n";
 //     }
-=======
-    // Write each booking from the array into the CSV file.
+== == == =
+             // Write each booking from the array into the CSV file.
     for (int i = 0; i < bookingCount; i++)
-    {
-        file << bookings[i].bookingID << ","
-             << bookings[i].scheduleID << ","
-             << bookings[i].passengerName << ","
-             << bookings[i].passengerContact << ","
-             << bookings[i].cnicNumber << ","
-             << bookings[i].position.row << ","
-             << bookings[i].position.col << ","
-             << seatTierToString(bookings[i].tier) << ","
-             << bookings[i].bookingTime << ","
-             << bookings[i].amountPaid << ","
-             << bookings[i].active
-             << "\n";
-    }
+{
+    file << bookings[i].bookingID << ","
+         << bookings[i].scheduleID << ","
+         << bookings[i].passengerName << ","
+         << bookings[i].passengerContact << ","
+         << bookings[i].cnicNumber << ","
+         << bookings[i].position.row << ","
+         << bookings[i].position.col << ","
+         << seatTierToString(bookings[i].tier) << ","
+         << bookings[i].bookingTime << ","
+         << bookings[i].amountPaid << ","
+         << bookings[i].active
+         << "\n";
+}
 
-    // Close the file after saving.
-    file.close();
+// Close the file after saving.
+file.close();
 }
 >>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
 
@@ -460,7 +460,7 @@ void loadBookings(const string &filePath)
 
         // Column
         position = line.find(",");
-        column = line.substr(0, position);
+        col = line.substr(0, position);
         line.erase(0, position + 1);
 
         loadedBooking.position.col = stoi(column);
@@ -470,7 +470,7 @@ void loadBookings(const string &filePath)
         tier = line.substr(0, position);
         line.erase(0, position + 1);
 
-        loadedBooking.tier = parseSeatTier(tier);
+       int loadedBooking.tier = parseSeatTier(tier);
 
         // Booking time
         position = line.find(",");
@@ -560,16 +560,15 @@ void bookSeat(string scheduleID)
 
 <<<<<<< HEAD
     if (busSeats[position.row][position.col].state != SeatState::Available)
-=======
-    if (busSeats[position.row][position.col].state
-        != SeatState::Available)
+        == == == =
+                     if (busSeats[position.row][position.col].state != SeatState::Available)
 >>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-    {
-        cout << "Error: Seat " << seatCode
-             << " is already booked or reserved.\n";
+        {
+            cout << "Error: Seat " << seatCode
+                 << " is already booked or reserved.\n";
 
-        return;
-    }
+            return;
+        }
 
     // --------------------------------------------------------
     // Step 4: Create a new Booking object
@@ -779,17 +778,16 @@ void cancelBooking()
     cout << "\nBooking " << bookingID << " cancelled successfully.\n";
     cout << "Seat " << busSeats[row][column].seatCode
          << " is now available.\n";
-
 }
 <<<<<<< HEAD
 
 // ------------------------------------------------------------
 // Search booking
 // ------------------------------------------------------------
-=======
+== == == =
 \
 >>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-void searchBooking()
+             void searchBooking()
 {
     string searchValue;
 
@@ -854,12 +852,12 @@ void searchBooking()
 // ------------------------------------------------------------
 // Recursively count active bookings
 // ------------------------------------------------------------
-=======
+== == == =
 
 >>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-int countActiveBookings(int index)
+             int countActiveBookings(int index)
 {
-   
+
     if (index >= bookingCount)
     {
         return 0;
@@ -879,10 +877,10 @@ int countActiveBookings(int index)
 // ------------------------------------------------------------
 // Get total number of active bookings
 // ------------------------------------------------------------
-=======
+== == == =
 
 >>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
-int getTotalActiveBookings()
+             int getTotalActiveBookings()
 {
     return countActiveBookings(0);
 }

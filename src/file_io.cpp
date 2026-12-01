@@ -6,7 +6,7 @@
 -              append-mode logging (system.log), and exception handling.
  */
 
-#include "file_io.h"
+#include "file_io.h" // Import the file_io.h pre-defined functions and structures for file I/O operations.
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -265,113 +265,5 @@ void logEvent(const string &logPath, const string &tag, const string &message)
         return;
     }
 
-<<<<<<< HEAD
-    void loadBookings(const string &filePath, Booking bookings[], int &bookingCount, Schedule schedules[], int scheduleCount)
-    {
-        bookingCount = 0; // Start fresh before loading bookings
-        ifstream file(filePath);
-        if (!file.is_open())
-        {
-            return; // First run: bookings.csv may not exist yet
-        }
-
-        string line;
-        int lineNo = 0;
-        while (getline(file, line) && bookingCount < MAX_BOOKINGS)
-        {
-            ++lineNo;
-            if (line.empty())
-            {
-                continue; // Skip blank lines
-            }
-
-            stringstream ss(line);
-            string bId, domainStr, sId, rowStr, colStr, tierStr, name, cnic, fareStr;
-
-            if (!getline(ss, bId, ',') ||
-                !getline(ss, domainStr, ',') ||
-                !getline(ss, sId, ',') ||
-                !getline(ss, rowStr, ',') ||
-                !getline(ss, colStr, ',') ||
-                !getline(ss, tierStr, ',') ||
-                !getline(ss, name, ',') ||
-                !getline(ss, cnic, ',') ||
-                !getline(ss, fareStr))
-            {
-                throw runtime_error("Invalid CSV format at line " + to_string(lineNo));
-            }
-
-            if (domainStr != "BUS")
-            {
-                continue; // Load only BUS bookings during the Bus stage
-            }
-
-            Booking b;
-            b.bookingID = bId;
-            b.scheduleID = sId;
-            b.passengerName = name;
-            b.passengerContact = ""; 
-            b.cnicNumber = cnic;
-            b.position.row = stoi(rowStr);
-            b.position.col = stoi(colStr);
-            b.tier = parseBusTier(tierStr);
-            b.bookingTime = ""; // Agar CSV mein time column ho toh wahan se bharo
-            b.amountPaid = stod(fareStr);
-            b.active = true;
-
-            int sIdx = findScheduleIndex(schedules, scheduleCount, b.scheduleID);
-            if (sIdx != -1)
-            {
-                int r = b.position.row;
-                int c = b.position.col;
-                if (r >= 0 && r < MAX_SCHEDULES && c >= 0 && c < MAX_BOOKINGS)
-                {
-                    schedules[sIdx].seatStates[r][c] = SeatState::Booked;
-                }
-            }
-
-            bookings[bookingCount] = b;
-            ++bookingCount;
-        }
-    }
-
-    void saveBookings(const string &filePath, const Booking bookings[], int bookingCount)
-    {
-        ofstream out(filePath, ios::trunc);
-        if (!out.is_open())
-        {
-            throw runtime_error("Failed to open bookings file for writing: " + filePath);
-        }
-
-        for (int i = 0; i < bookingCount; ++i)
-        {
-            if (!bookings[i].active)
-            {
-                continue; // Skip cancelled bookings
-            }
-
-            // Example: Apne types.h ke exact member names ke mutabik update karo
-            out << bookings[i].bookingID << ","
-                << "BUS" << ","
-                << bookings[i].scheduleID << ","
-                << bookings[i].passengerName << ","
-                << bookings[i].cnicNumber << ","
-                << bookings[i].amountPaid << "\n";
-        }
-    }
-
-    void logEvent(const string &logPath, const string &tag, const string &message)
-    {
-        ofstream logFile(logPath, ios::app);
-        if (!logFile.is_open())
-        {
-            cerr << "[WARN] Cannot append to log file: " << logPath << "\n";
-            return;
-        }
-
-        logFile << "[" << tag << "] " << message << "\n";
-    }
-=======
     logFile << "[" << tag << "] " << message << "\n";
->>>>>>> 0b92a5ae45f92433688ee1099e38280072b8df7e
 }
