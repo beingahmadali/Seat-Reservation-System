@@ -1,3 +1,2 @@
-BKG-1001,BUS,B-101,0,1,Executive,Muhammad Ahmad Ali,35202-1234567-1,3250
-BKG-1002,TRAIN,T-202,2,0,AC-Business,Muhammad Momin Khan,61101-7654321-9,6240
-BKG-1003,AIRLINE,F-303,1,5,Business,Muhammad Mudassir,37405-9876543-3,24050
+BookingID,ScheduleID,PassengerName,PassengerContact,CNIC,Row,Column,Tier,BookingTime,AmountPaid,Active
+BKG-1001,B-101,Momin,03375194154,6110172528785,0,0,Executive,2026-12-01 13:32,3250,1
