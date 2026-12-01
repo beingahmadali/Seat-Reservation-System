@@ -31,4 +31,37 @@ seat-reservation-system/
 │   └── system.log           # Append-only activity and error log
 ├── .gitignore               # Ignores build artifacts (.exe, .o, temporary files)
 └── README.md                # Project overview, team roles, structure, and technical stack
+
+Expected Output:
+==================================================
+    SEAT RESERVATION SYSTEM  (C++17)
+==================================================
+  [1] Bus Reservation
+  [2] Train Reservation
+  [3] Airline Reservation
+  [4] Search (Ticket ID / CNIC)
+  [5] Occupancy and Revenue Report
+  [6] Save All Records and Exit
+--------------------------------------------------
+  Enter choice (1-6): _
+
+
+  If I press [1] then:
+--- Bus Sub-Menu --- {B-101 ISL-LHR}
+  [1] View schedules
+  [2] Show seat grid
+  [3] Book a seat (choose row and column)
+  [4] Auto-allocate seats (recursive finder)
+  [5] Cancel a reservation
+  [6] Back to main menu
+
+
+Then IF I Press 2 for Show Seat Grid then:
+Seat Grid for B-101 (Islamabad-Lahore) - Standard: 2500 | Executive: 3250
+        Col 1    Col 2    Col 3    Col 4
+  Row A [ A1 ]   [ XX ]   [ A3 ]   [ A4 ]
+  Row B [ B1 ]   [ B2 ]   [ B3 ]   [ B4 ]
+  Row C [ C1 ]   [ C2 ]   [ C3 ]   [ C4 ]
+
+  Legend: [A1] = Available   [XX] = Booked
 ```
