@@ -24,9 +24,6 @@ void loadSchedules(const string &filePath, Schedule schedules[], int &scheduleCo
 // Loads existing bookings from bookings.csv and marks those seats as Booked
 void loadBookings(const string &filePath, Booking bookings[], int &bookingCount, Schedule schedules[], int scheduleCount);
 
-    // Saves all active bookings to bookings.csv
-    void saveBookings(const string &filePath, const Booking bookings[], int bookingCount);
-
     // Appends a single log line to system.log using ios::app
     void logEvent(const string &logPath, const string &tag, const string &message);
 

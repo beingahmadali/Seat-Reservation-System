@@ -229,33 +229,6 @@ void loadBookings(const string &filePath, Booking bookings[], int &bookingCount,
     }
 }
 
-void saveBookings(const string &filePath, const Booking bookings[], int bookingCount)
-{
-    ofstream out(filePath, ios::trunc);
-    if (!out.is_open())
-    {
-        throw runtime_error("Failed to open bookings file for writing: " + filePath);
-    }
-
-    for (int i = 0; i < bookingCount; ++i)
-    {
-        if (!bookings[i].active)
-        {
-            continue;
-        }
-
-        out << bookings[i].bookingID << ","
-            << "BUS" << ","
-            << bookings[i].scheduleID << ","
-            << bookings[i].position.row << ","
-            << bookings[i].position.col << ","
-            << busTierToString(bookings[i].tier) << ","
-            << bookings[i].passengerName << ","
-            << bookings[i].cnicNumber << ","
-            << bookings[i].amountPaid << "\n";
-    }
-}
-
 void logEvent(const string &logPath, const string &tag, const string &message)
 {
     ofstream logFile(logPath, ios::app);
