@@ -59,6 +59,7 @@ The compile command creates the executable; it does not run the program. Use the
 
 # Expected Output:
 
+```text
     SEAT RESERVATION SYSTEM  (C++17)
 
 ==================================================
@@ -90,7 +91,5 @@ Row B [ B1 ] [ B2 ] [ B3 ] [ B4 ]
 Row C [ C1 ] [ C2 ] [ C3 ] [ C4 ]
 
 Legend: [A1] = Available [XX] = Booked
-
-```
 
 ```
