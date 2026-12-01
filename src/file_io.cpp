@@ -53,17 +53,17 @@ namespace
         return -1; // Not found --> Schedule ID does not exist in the loaded schedules
     }
 
-    int allocateSeatGrid(Seat **&grid, int rows, int cols)
+    Seat **allocateSeatGrid(int rows, int cols)
     {
         if (rows <= 0 || cols <= 0)
         {
             throw invalid_argument("Rows and columns must be positive integers.");
         }
 
-        grid = new Seat *[rows];
+        Seat **grid = new Seat *[rows];
         for (int i = 0; i < rows; ++i)
         {
-            grid[i] = new Seat[cols];
+            grid[i] = new Seat[cols];                    //? new: means it assigns memory dynamically to the grid[i] pointer, which points to an array of Seat objects of size cols.
             char rowLetter = static_cast<char>('A' + i); // Convert row index to letter (0 -> A, 1 -> B, etc.)
             for (int j = 0; j < cols; ++j)
             {
@@ -73,7 +73,7 @@ namespace
                 grid[i][j].bookingID = "";                                     // No booking ID initially
             }
         }
-        return 0; // Success --> means seat grid allocated successfully
+        return grid; // Success --> means seat grid allocated successfully
     }
 
     int freeSeatGrid(Seat **&grid, int rows)
@@ -166,5 +166,112 @@ namespace
 
             ++scheduleCount; // Move to next schedule slot
         }
+    }
+
+    void loadBookings(const string &filePath, Booking bookings[], int &bookingCount, Schedule schedules[], int scheduleCount)
+    {
+        bookingCount = 0; // Start fresh before loading bookings
+        ifstream file(filePath);
+        if (!file.is_open())
+        {
+            return; // First run: bookings.csv may not exist yet
+        }
+
+        string line;
+        int lineNo = 0;
+        while (getline(file, line) && bookingCount < MAX_BOOKINGS)
+        {
+            ++lineNo;
+            if (line.empty())
+            {
+                continue; // Skip blank lines
+            }
+
+            stringstream ss(line);
+            string bId, domainStr, sId, rowStr, colStr, tierStr, name, cnic, fareStr;
+
+            if (!getline(ss, bId, ',') ||
+                !getline(ss, domainStr, ',') ||
+                !getline(ss, sId, ',') ||
+                !getline(ss, rowStr, ',') ||
+                !getline(ss, colStr, ',') ||
+                !getline(ss, tierStr, ',') ||
+                !getline(ss, name, ',') ||
+                !getline(ss, cnic, ',') ||
+                !getline(ss, fareStr))
+            {
+                throw runtime_error("Invalid CSV format at line " + to_string(lineNo));
+            }
+
+            if (domainStr != "BUS")
+            {
+                continue; // Load only BUS bookings during the Bus stage
+            }
+
+            Booking b;
+            b.bookingID = bId;
+            b.domain = DomainType::BUS;
+            b.scheduleID = sId;
+            b.position.row = stoi(rowStr);
+            b.position.col = stoi(colStr);
+            b.tier = parseBusTier(tierStr);
+            b.holderName = name;
+            b.cnic = cnic;
+            b.amountPaid = stod(fareStr);
+            b.active = true;
+
+            int sIdx = findScheduleIndex(schedules, scheduleCount, b.scheduleID);
+            if (sIdx != -1)
+            {
+                int r = b.position.row;
+                int c = b.position.col;
+                if (r >= 0 && r < MAX_SCHEDULES && c >= 0 && c < MAX_BOOKINGS)
+                {
+                    schedules[sIdx].seatStates[r][c] = SeatState::Booked;
+                }
+            }
+
+            bookings[bookingCount] = b;
+            ++bookingCount;
+        }
+    }
+
+    void saveBookings(const string &filePath, const Booking bookings[], int bookingCount)
+    {
+        ofstream out(filePath, ios::trunc);
+        if (!out.is_open())
+        {
+            throw runtime_error("Failed to open bookings file for writing: " + filePath);
+        }
+
+        for (int i = 0; i < bookingCount; ++i)
+        {
+            if (!bookings[i].active)
+            {
+                continue; // Skip cancelled bookings
+            }
+
+            out << bookings[i].bookingID << ","
+                << "BUS" << ","
+                << bookings[i].scheduleID << ","
+                << bookings[i].position.row << ","
+                << bookings[i].position.col << ","
+                << busTierToString(bookings[i].tier) << ","
+                << bookings[i].holderName << ","
+                << bookings[i].cnic << ","
+                << bookings[i].amountPaid << "\n";
+        }
+    }
+
+    void logEvent(const string &logPath, const string &tag, const string &message)
+    {
+        ofstream logFile(logPath, ios::app);
+        if (!logFile.is_open())
+        {
+            cerr << "[WARN] Cannot append to log file: " << logPath << "\n";
+            return;
+        }
+
+        logFile << "[" << tag << "] " << message << "\n";
     }
 }

@@ -9,7 +9,7 @@ const int MAX_BOOKINGS = 500; // Maximum number of bookings allowed
 
 
 // Bus seat layout
-const int BUS_ROWS = 14;
+const int BUS_ROWS = 12;
 const int BUS_COLUMNS = 4;
 
 // Bus Total Seats
