@@ -1,0 +1,6 @@
+@'
+*.o
+*.obj
+*.exe
+test_bus.exe
+'@ | Set-Content -Path .gitignore -Encoding UTF8

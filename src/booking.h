@@ -1,7 +1,7 @@
-#ifndef BOOKING_H
+#ifndef BOOKING_H  // ? If BOOKING_H is not defined, then define it to prevent multiple inclusions of this header file
 #define BOOKING_H
 
-#include "types.h"
+#include "types.h"  // Import the types.h header file which contains the definitions of Booking, SeatTier, SeatPos, and other related types
 #include <string>
 
 using namespace std;
