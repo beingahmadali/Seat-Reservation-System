@@ -208,15 +208,17 @@ namespace
                 continue; // Load only BUS bookings during the Bus stage
             }
 
+            // loadBookings ke andar (b populate karte waqt):
             Booking b;
             b.bookingID = bId;
-            b.domain = DomainType::BUS;
             b.scheduleID = sId;
+            b.passengerName = name;
+            b.passengerContact = ""; // Agar CSV mein contact column ho toh wahan se bharo
+            b.cnicNumber = cnic;
             b.position.row = stoi(rowStr);
             b.position.col = stoi(colStr);
             b.tier = parseBusTier(tierStr);
-            b.holderName = name;
-            b.cnic = cnic;
+            b.bookingTime = ""; // Agar CSV mein time column ho toh wahan se bharo
             b.amountPaid = stod(fareStr);
             b.active = true;
 
@@ -251,14 +253,12 @@ namespace
                 continue; // Skip cancelled bookings
             }
 
+            // Example: Apne types.h ke exact member names ke mutabik update karo
             out << bookings[i].bookingID << ","
                 << "BUS" << ","
                 << bookings[i].scheduleID << ","
-                << bookings[i].position.row << ","
-                << bookings[i].position.col << ","
-                << busTierToString(bookings[i].tier) << ","
-                << bookings[i].holderName << ","
-                << bookings[i].cnic << ","
+                << bookings[i].passengerName << ","
+                << bookings[i].cnicNumber << ","
                 << bookings[i].amountPaid << "\n";
         }
     }
