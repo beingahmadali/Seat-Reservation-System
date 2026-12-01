@@ -159,7 +159,7 @@ SeatPos getSeatPosition(string seatCode)
     SeatPos position;
 
     position.row = seatCode[0] - 'A';
-    position.column = seatCode[1] - '1';
+    position.col = seatCode[1] - '1';
 
     return position;
 }
@@ -175,7 +175,7 @@ bool isValidSeatPosition(SeatPos position, int rows, int columns)
         return false;
     }
 
-    if (position.column < 0 || position.column >= columns)
+    if (position.col < 0 || position.col >= columns)
     {
         return false;
     }
@@ -359,7 +359,7 @@ void saveBookings(
              << bookings[i].passengerContact << ","
              << bookings[i].cnicNumber << ","
              << bookings[i].position.row << ","
-             << bookings[i].position.column << ","
+             << bookings[i].position.col << ","
              << seatTierToString(bookings[i].tier) << ","
              << bookings[i].bookingTime << ","
              << bookings[i].amountPaid << ","
@@ -454,7 +454,7 @@ void loadBookings(const string &filePath)
         column = line.substr(0, position);
         line.erase(0, position + 1);
 
-        loadedBooking.position.column = stoi(column);
+        loadedBooking.position.col = stoi(column);
 
         // Seat tier
         position = line.find(",");
@@ -491,7 +491,7 @@ void loadBookings(const string &filePath)
                 BUS_COLUMNS))
         {
             int rowIndex = loadedBooking.position.row;
-            int columnIndex = loadedBooking.position.column;
+            int columnIndex = loadedBooking.position.col;
 
             busSeats[rowIndex][columnIndex].state =
                 SeatState::Booked;
@@ -553,7 +553,7 @@ void bookSeat(string scheduleID)
     // Step 3: Check whether the seat is already booked
     // --------------------------------------------------------
 
-    if (busSeats[position.row][position.column].state
+    if (busSeats[position.row][position.col].state
         != SeatState::Available)
     {
         cout << "Error: Seat " << seatCode
@@ -688,13 +688,13 @@ newBooking.scheduleID = scheduleID;
     // Step 14: Mark the seat as booked
     // --------------------------------------------------------
 
-    busSeats[position.row][position.column].state =
+    busSeats[position.row][position.col].state =
         SeatState::Booked;
 
-    busSeats[position.row][position.column].tier =
+    busSeats[position.row][position.col].tier =
         newBooking.tier;
 
-    busSeats[position.row][position.column].bookingID =
+    busSeats[position.row][position.col].bookingID =
         newBooking.bookingID;
 
 
@@ -769,7 +769,7 @@ void cancelBooking()
 
     // Get the seat position of the booking
     int row = bookings[foundIndex].position.row;
-    int column = bookings[foundIndex].position.column;
+    int column = bookings[foundIndex].position.col;
 
     // Change the seat back to Available
     busSeats[row][column].state = SeatState::Available;
@@ -827,7 +827,7 @@ void searchBooking()
 
             cout << "Seat             : "
                  << rowLetter
-                 << bookings[i].position.column + 1
+                 << bookings[i].position.col + 1
                  << endl;
 
             cout << "Seat Tier        : "
@@ -857,10 +857,6 @@ void searchBooking()
 }
 
 
-
-// ------------------------------------------------------------
-// Recursively count active bookings
-// ------------------------------------------------------------
 int countActiveBookings(int index)
 {
     // Base case:
