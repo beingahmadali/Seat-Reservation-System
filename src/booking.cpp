@@ -476,24 +476,32 @@ void bookSeat(string scheduleID)
 
     while (true)
     {
-        cout << "Enter passenger contact: ";
-        if (newBooking.passengerContact.length() == 11)
-            !getline(cin, newBooking.passengerContact);
+        cout << "Enter passenger contact (11 digits): ";
+        if (!getline(cin, newBooking.passengerContact))
         {
-            cout << "Error: Invalid contact number. Must be 11 digits.\n";
+            cout << "Error: Could not read passenger contact.\n";
             return;
         }
+
+        if (newBooking.passengerContact.length() == 11)
+            break;
+
+        cout << "Error: Invalid contact number. Must be 11 digits. Please try again.\n";
     }
 
     while (true)
     {
-        cout << "Enter CNIC number: ";
-        if (newBooking.cnicNumber.length() == 13)
-            !getline(cin, newBooking.cnicNumber);
+        cout << "Enter CNIC number (13 digits): ";
+        if (!getline(cin, newBooking.cnicNumber))
         {
-            cout << "Error: Invalid CNIC number. Must be 13 digits.\n";
+            cout << "Error: Could not read CNIC number.\n";
             return;
         }
+
+        if (newBooking.cnicNumber.length() == 13)
+            break;
+
+        cout << "Error: Invalid CNIC number. Must be 13 digits. Please try again.\n";
     }
 
     // cout << "Enter CNIC number: ";
