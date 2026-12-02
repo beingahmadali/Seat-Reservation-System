@@ -58,7 +58,10 @@ int main()
     loadBookings("data/bookings.csv");
 
     // Search for a booking
-    searchBooking();
+    // searchBooking();
+    // Book a new seat
+    bookSeat("B-101");
+    // bookSeat("B-102");
 
     return 0;
 }
