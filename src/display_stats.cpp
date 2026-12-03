@@ -6,28 +6,14 @@
  *              ticket printing, and 1-D array summary statistics.
  */
 
- #include "display_stats.h"
- #include "booking.h"
- #include "iostream"
- #include "iomanip"
- #include "string"
+#include "display_stats.h"
+#include "booking.h"
+#include "iostream"
+#include "iomanip"
+#include "string"
 
- using namespace std;
- static string domainToString(DomainType domain)
- {
-     switch (domain)
-     {
-     case DomainType::BUS:
-         return "BUS";
-     case DomainType::TRAIN:
-         return "TRAIN";
-     case DomainType::AIRLINE:
-         return "AIRLINE";
-     default:
-         return "UNKNOWN";
-     }
- }
- static double getDomainBaseFare(DomainType domain)
+using namespace std;
+static double getDomainBaseFare(DomainType domain)
 {
     switch (domain)
     {
@@ -42,7 +28,7 @@
     }
 }
 
- static void getDomainLayout(DomainType domain, int totalSeats, int &rows, int &cols)
+static void getDomainLayout(DomainType domain, int totalSeats, int &rows, int &cols)
 {
     if (domain == DomainType::AIRLINE)
     {
@@ -59,7 +45,7 @@
         rows = 26;
 }
 
- // ------------------------------------------------------------
+// ------------------------------------------------------------
 // Boundary & Validation Functions
 // ------------------------------------------------------------
 
@@ -69,15 +55,16 @@ bool isWithinBounds(int row, int col, int maxRows, int maxCols)
 }
 string formatSeatCode(int row, int col)
 {
-if (row < 0 || row >=26 || col < 0 )
-
-    return "INVALID";
+    if (row < 0 || row >= 26 || col < 0)
+    {
+        return "INVALID";
+    }
 
     char rowLetter = static_cast<char>('A' + row);
     return string(1, rowLetter) + to_string(col + 1);
 }
 
-    // ------------------------------------------------------------
+// ------------------------------------------------------------
 // 2-D Seat Grid & Ticket Display Functions
 // ------------------------------------------------------------
 
@@ -86,15 +73,16 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     string routeTitle = schedule.departureLocation + " _ " + schedule.arrivalLocation;
     double baseFare = getDomainBaseFare(schedule.domain);
     cout << "\n================================================================\n";
-    cout << " Seat Grid for " << schedule.scheduleID 
-     <<"(" << routeTitle << ") - Base Fare: Rs. " 
-     << fixed << setprecision(0) << baseFare;
+    cout << " Seat Grid for " << schedule.scheduleID
+         << "(" << routeTitle << ") - Base Fare: Rs. "
+         << fixed << setprecision(0) << baseFare;
 
-     if (schedule.domain == DomainType::BUS)
-     {
-         cout << " | Standard: " << baseFare
-         << " | Executive: " << baseFare * 1.30;
-     }else if (schedule.domain == DomainType::TRAIN)
+    if (schedule.domain == DomainType::BUS)
+    {
+        cout << " | Standard: " << baseFare
+             << " | Executive: " << baseFare * 1.30;
+    }
+    else if (schedule.domain == DomainType::TRAIN)
     {
         cout << " | Economy: " << baseFare
              << " | AC-Business: " << (baseFare * 1.30);
@@ -121,3 +109,4 @@ void displayScheduleSeatGrid(const Schedule &schedule)
         }
     }
     cout << "\n";
+}

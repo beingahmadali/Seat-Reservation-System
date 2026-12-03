@@ -1,0 +1,40 @@
+[33mcommit c186ffd9180cd1223bcd2b29997d136d7104866f[m[33m ([m[1;31morigin/mudassar[m[33m)[m
+Author: Mudassar Muneer <mudassarmuneer2626@gmail.com>
+Date:   Wed Dec 2 12:15:34 2026 +0500
+
+    Boundary and validation function
+
+ src/display_stats.cpp | 48 [32m++++++++++++++++++++++++++++++++++++++++++[m[31m------[m
+ 1 file changed, 42 insertions(+), 6 deletions(-)
+
+[33mcommit 1b8a4f407e14770c5ba836ae5394fb0c514ed33f[m
+Merge: da3ba65 6f2e510
+Author: beingahmadali <2601616@students.au.edu.pk>
+Date:   Tue Dec 1 16:03:59 2026 +0500
+
+    Merge branch 'main' of https://github.com/beingahmadali/Seat-Reservation-System
+
+[33mcommit da3ba6568e86b0f6a76d30b820ac975ceae12c67[m
+Merge: d9d03e6 c6543ce
+Author: beingahmadali <2601616@students.au.edu.pk>
+Date:   Tue Dec 1 16:03:24 2026 +0500
+
+    Merge origin/momin and keep Bus file_io.cpp
+
+[33mcommit d9d03e632fb4ef3ad35095e8faf6528fdb099043[m
+Author: beingahmadali <2601616@students.au.edu.pk>
+Date:   Tue Dec 1 16:02:03 2026 +0500
+
+    Complete Bus file_io.cpp on laptop
+
+ src/file_io.cpp | 16 [32m++++++++[m[31m--------[m
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+[33mcommit 6f2e510f45a404b3a928c48959f05d7cd339923c[m
+Merge: afd4b3b c6543ce
+Author: Muhammad Momin Khan <2601630@students.au.edu.pk>
+Date:   Tue Dec 1 13:48:27 2026 +0500
+
+    Merge pull request #7 from beingahmadali/momin
+    
+    Implement booking, cancellation, and booking search functionality

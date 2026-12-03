@@ -227,7 +227,6 @@ static void writeBookingsTable(const string &filePath,
 
     for (size_t column = 0; column < headers.size(); ++column)
         widths[column] = headers[column].size();
-
     for (int i = 0; i < count; ++i)
     {
         if (!records[i].active)
@@ -435,7 +434,7 @@ void loadBookings(const string &filePath)
 void bookSeat(string scheduleID)
 {
     string seatCode;
-    cout << "\nEnter seat code: ";
+    cout << "\nEnter seat number: ";
     cin >> seatCode;
 
     if (!isValidSeatCode(seatCode))
