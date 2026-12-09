@@ -1,32 +1,41 @@
-/*
- * File: file_io.h
- * Project: Multi-Domain Seat Reservation System
- * Author: Muhammad Ahmad Ali (2601616)
- * Description: File loading, saving, logging, dynamic grid memory, and exception-safe I/O.
- */
-
 #ifndef FILE_IO_H
 #define FILE_IO_H
 
 #include "types.h"
-
 #include <string>
 
-Seat **allocateSeatGrid(int rows, int cols);
-int freeSeatGrid(Seat **&grid, int rows);
+using namespace std;
 
-void loadSchedules(const std::string &filePath,
-                   Schedule schedules[],
-                   int &scheduleCount);
+int findScheduleIndex(
+    const Schedule schedules[],
+    int scheduleCount,
+    const string &scheduleID
+);
 
-void loadBookings(const std::string &filePath,
-                  Booking bookings[],
-                  int &bookingCount,
-                  Schedule schedules[],
-                  int scheduleCount);
+void loadSchedules(
+    const string &filePath,
+    Schedule schedules[],
+    int &scheduleCount
+);
 
-void logEvent(const std::string &logPath,
-              const std::string &tag,
-              const std::string &message);
+void loadBookings(
+    const string &filePath,
+    Booking bookings[],
+    int &bookingCount,
+    Schedule schedules[],
+    int scheduleCount
+);
+
+void saveBookings(
+    const string &filePath,
+    const Booking bookings[],
+    int bookingCount
+);
+
+void logEvent(
+    const string &logPath,
+    const string &tag,
+    const string &message
+);
 
 #endif

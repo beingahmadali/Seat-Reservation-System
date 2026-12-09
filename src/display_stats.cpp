@@ -11,8 +11,70 @@
 #include "iostream"
 #include "iomanip"
 #include "string"
-
+#include "types.h"
 using namespace std;
+extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
+void initializeBusSeats()
+{
+    for (int row = 0; row < BUS_ROWS; ++row)
+    {
+        for (int column = 0; column < BUS_COLUMNS; ++column)
+        {
+            busSeats[row][column].seatCode =
+                string(1, static_cast<char>('A' + row)) +
+                to_string(column + 1);
+            busSeats[row][column].state = SeatState::Available;
+            busSeats[row][column].tier = SeatTier::Standard;
+            busSeats[row][column].bookingID = "";
+        }
+    }
+}
+
+void displayBusSeatMap()
+{
+    const string GREEN = "\033[32m";
+    const string RED = "\033[31m";
+    const string YELLOW = "\033[33m";
+    const string RESET = "\033[0m";
+
+    cout << "\n========== BUS SEAT MAP ==========\n\n";
+
+    for (int row = 0; row < BUS_ROWS; ++row)
+    {
+        for (int column = 0; column < BUS_COLUMNS; ++column)
+        {
+            Seat &seat = busSeats[row][column];
+
+            if (seat.state == SeatState::Available)
+                cout << GREEN;
+            else if (seat.state == SeatState::Booked)
+                cout << RED;
+            else
+                cout << YELLOW;
+
+            cout << seat.seatCode;
+
+            if (seat.state == SeatState::Available)
+                cout << "[A]";
+            else if (seat.state == SeatState::Booked)
+                cout << "[B]";
+            else
+                cout << "[R]";
+
+            cout << RESET << " ";
+
+            if (column == 1)
+                cout << "    ";
+        }
+        cout << '\n';
+    }
+
+    cout << '\n'
+         << GREEN << "[A] Available" << RESET
+         << "   " << RED << "[B] Booked" << RESET
+         << "   " << YELLOW << "[R] Reserved" << RESET << '\n';
+}
+
 static double getDomainBaseFare(DomainType domain)
 {
     switch (domain)
@@ -68,6 +130,17 @@ string formatSeatCode(int row, int col)
 // 2-D Seat Grid & Ticket Display Functions
 // ------------------------------------------------------------
 
+string domainToString(DomainType domain)
+{
+    if (domain == DomainType::BUS)
+        return "BUS";
+    else if (domain == DomainType::TRAIN)
+        return "TRAIN";
+    else if (domain == DomainType::AIRLINE)
+        return "AIRLINE";
+
+    return "Unknown";
+}
 void displayScheduleSeatGrid(const Schedule &schedule)
 {
     string routeTitle = schedule.departureLocation + " _ " + schedule.arrivalLocation;
@@ -113,29 +186,31 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     for (int row = 0; row < rows; ++row)
     {
         char rowChar = static_cast<char>('A' + row);
-        cout << " Row " << rowChar << "  ";
+        cout <<" Row " << rowChar << "  ";
         for (int col = 0; col < cols; ++col)
         {
             int seatIndex = row * cols + col;
             bool isBooked = false;
             bool isReserved = false;
 
-            // 2D array check for seat state
-            if (seatIndex < MAX_BOOKINGS)
+            //2D array check for seat state
+            if ( seatIndex < MAX_BOOKINGS)
             {
                 if (schedule.seatStates[row][col] == SeatState::Booked)
+                
 
-                {
-                    isBooked = true;
-                }
+                  { 
+                     isBooked = true;
+                  }
                 else if (schedule.seatStates[row][col] == SeatState::Reserved)
-
-                {
-                    isReserved = true;
+                
+                    {
+                        isReserved = true;
+                    }
                 }
-            }
+            
 
-            // GLOBAL BOOKING []
+            //GLOBAL BOOKING []
             for (int i = 0; i < bookingCount; ++i)
             {
                 if (bookings[i].active && bookings[i].scheduleID == schedule.scheduleID &&
@@ -145,24 +220,23 @@ void displayScheduleSeatGrid(const Schedule &schedule)
                     break;
                 }
             }
-            if (isBooked)
-            {
+            if (isBooked){
                 cout << "[XX]";
             }
             else if (isReserved)
-            {
-                cout << "[RR]";
-            }
+               { cout << "[RR]";
+               }
             else
-            {
-                string code = formatSeatCode(row, col);
+               { string code = formatSeatCode(row, col);
                 cout << "[" << setw(2) << left << code << "]";
-            }
-            if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
+               }
+               if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
                 (schedule.domain != DomainType::AIRLINE && col == 1))
-            {
-                cout << "   ";
-            }
+                {
+                    cout << "   ";
+                }
+
+
         }
         cout << "\n";
     }
