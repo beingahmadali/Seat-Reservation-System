@@ -4,8 +4,10 @@
 
 using namespace std;
 
-int main() {
-    try {
+int main()
+{
+    try
+    {
         Schedule schedules[MAX_SCHEDULES];
         int scheduleCount = 0;
 
@@ -19,7 +21,9 @@ int main() {
 
         logEvent("data/system.log", "TEST", "Bus file_io & booking link test passed.");
         cout << "Log written successfully.\n";
-    } catch (const exception &e) {
+    }
+    catch (const exception &e)
+    {
         cerr << "Error: " << e.what() << "\n";
     }
     return 0;
