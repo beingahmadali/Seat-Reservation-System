@@ -236,7 +236,7 @@ static void writeBookingsTable(const string &filePath,
 
 void bookSeat(string scheduleID)
 {
-    
+
     // Find the schedule for this booking.
 int scheduleIndex = findScheduleIndex(
     schedules,
@@ -249,7 +249,7 @@ if (scheduleIndex == -1)
     cout << "Error: Schedule not found.\n";
     return;
 }
-    
+
     string seatCode;
     cout << "\nEnter seat number: ";
     cin >> seatCode;

@@ -1,41 +1,22 @@
 /*
-- File: display_stats.cpp
-- Project: Multi-Domain Seat Reservation System
-- Author: Muhammad Mudassir (2601619)
-- Description: Implementation of 2-D seat map display, row/column boundary checks,
--              ticket printing, and 1-D array summary statistics.
+ * File: display_stats.cpp
+ * Project: Multi-Domain Seat Reservation System
+ * Author: Muhammad Mudassir (2601619)
+ * Description: Implementation of 2-D seat map display, row/column boundary checks,
+ *              ticket printing, and 1-D array summary statistics.
  */
- #include "display_stats.h"
- #include "booking.h"
- #include "iostream"
- #include "iomanip"
- #include "string"
 
- using namespace std;
- static string domainToString(DomainType domain)
- {
-     switch (domain)
-     {
-     case DomainType::BUS:
-         return "BUS";
-     case DomainType::TRAIN:
-         return "TRAIN";
-     case DomainType::AIRLINE:
-         return "AIRLINE";
-     default:
-         return "UNKNOWN";
-     }
- }
- static double getDomainBaseFare(DomainType domain)
-=======
 #include "display_stats.h"
 #include "booking.h"
 #include "iostream"
 #include "iomanip"
 #include "string"
 #include "types.h"
+
 using namespace std;
+
 extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
+
 void initializeBusSeats()
 {
     for (int row = 0; row < BUS_ROWS; ++row)

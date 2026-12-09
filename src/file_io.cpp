@@ -6,13 +6,18 @@
  */
 
 #include "file_io.h"
+#include "booking.h"
 
 #include <fstream>
-#include "types.h"
+#include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
-#include <iostream>
+#include <string>
+#include <vector>
+
 extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
+
 using namespace std;
 
 namespace
@@ -64,18 +69,6 @@ SeatTier parseBusTier(const string &tier)
     if (tier == "Economy")
         return SeatTier::Economy;
     throw invalid_argument("Invalid bus seat tier: " + tier);
-}
-
-int findScheduleIndex(const Schedule schedules[],
-                     int scheduleCount,
-                     const string &scheduleID)
-{
-    for (int i = 0; i < scheduleCount; ++i)
-    {
-        if (schedules[i].scheduleID == scheduleID)
-            return i;
-    }
-    return -1;
 }
 
 void initializeScheduleSeats(Schedule &schedule)
@@ -228,6 +221,18 @@ Booking parseBookingCsv(const vector<string> &fields)
 }
 } // namespace
 
+int findScheduleIndex(const Schedule schedules[],
+                      int scheduleCount,
+                      const string &scheduleID)
+{
+    for (int i = 0; i < scheduleCount; ++i)
+    {
+        if (schedules[i].scheduleID == scheduleID)
+            return i;
+    }
+    return -1;
+}
+
 Seat **allocateSeatGrid(int rows, int cols)
 {
     if (rows <= 0 || cols <= 0)
@@ -282,60 +287,21 @@ void loadSchedules(const string &filePath,
                    Schedule schedules[],
                    int &scheduleCount)
 {
-    // Try to open the schedules file.
     ifstream file(filePath);
-
-    // If the file does not exist, create it.
-    if (!file.is_open())
-    {
-        ofstream createFile(filePath);
-
-        if (!createFile.is_open())
-        {
-            throw runtime_error("Failed to create schedules file: " + filePath);
-        }
-
-        // Create the default bus schedule.
-        createFile << "BUS001,BUS,Islamabad,Lahore,09:00,13:00,48\n";
-
-        createFile.close();
-
-        // Open the newly created file.
-        file.open(filePath);
-
-        if (!file.is_open())
-        {
-            throw runtime_error("Failed to open schedules file: " + filePath);
-        }
-    }
+    if (!file)
+        throw runtime_error("Failed to open schedules file: " + filePath);
 
     scheduleCount = 0;
-
-    while (getline(file, line) && scheduleCount < MAX_SCHEDULES)
+    string line;
+    int lineNumber = 0;
+    while (getline(file, line))
     {
         ++lineNumber;
         line = trim(line);
         if (line.empty() || line[0] == '#')
             continue;
-
-        if (token == "BUS")
-            schedules[scheduleCount].domain = DomainType::BUS;
-        else if (token == "TRAIN")
-            schedules[scheduleCount].domain = DomainType::TRAIN;
-        else if (token == "AIRLINE")
-            schedules[scheduleCount].domain = DomainType::AIRLINE;
-        else
-            throw invalid_argument("Invalid domain type in schedules file: " + token);
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].departureLocation = token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].arrivalLocation = token;
-
-        if (!getline(ss, token, ','))
+        if (line.find("Dummy Data") != string::npos ||
+            line.find("types.h") != string::npos)
             continue;
 
         if (line.find_first_not_of("0123456789") == string::npos)
@@ -347,8 +313,7 @@ void loadSchedules(const string &filePath,
             break;
         }
 
-        // Initially mark all seats as available.
-        for (int r = 0; r < MAX_SCHEDULES; ++r)
+        try
         {
             Schedule &schedule = schedules[scheduleCount];
             if (line.find(',') != string::npos)
@@ -381,40 +346,6 @@ void loadSchedules(const string &filePath,
                                 to_string(lineNumber) + ": " + error.what());
         }
     }
-
-    // If the file existed but was empty, create a default schedule.
-    if (scheduleCount == 0)
-    {
-        ofstream createFile(filePath, ios::trunc);
-
-        if (!createFile.is_open())
-        {
-            throw runtime_error("Failed to create default schedule: " + filePath);
-        }
-
-        createFile << "BUS001,BUS,Islamabad,Lahore,09:00,13:00,48\n";
-        createFile.close();
-
-        // Add the default schedule directly to memory.
-        schedules[0].scheduleID = "BUS001";
-        schedules[0].domain = DomainType::BUS;
-        schedules[0].departureLocation = "Islamabad";
-        schedules[0].arrivalLocation = "Lahore";
-        schedules[0].departureTime = "09:00";
-        schedules[0].arrivalTime = "13:00";
-        schedules[0].totalSeats = BUS_TOTAL_SEATS;
-
-        // Mark all seats as available.
-        for (int r = 0; r < MAX_SCHEDULES; ++r)
-        {
-            for (int c = 0; c < MAX_BOOKINGS; ++c)
-            {
-                schedules[0].seatStates[r][c] = SeatState::Available;
-            }
-        }
-
-        scheduleCount = 1;
-    }
 }
 
 void loadBookings(const string &filePath,
@@ -424,18 +355,17 @@ void loadBookings(const string &filePath,
                   int scheduleCount)
 {
     bookingCount = 0;
-
     ifstream file(filePath);
     if (!file)
         return;
 
     string line;
-    int lineNo = 0;
-
+    int lineNumber = 0;
+    bool firstContentLine = true;
     while (getline(file, line) && bookingCount < MAX_BOOKINGS)
     {
-        ++lineNo;
-
+        ++lineNumber;
+        line = trim(line);
         if (line.empty())
             continue;
         if (line.find_first_not_of("+-") == string::npos)
@@ -463,64 +393,31 @@ void loadBookings(const string &filePath,
 
             bookings[bookingCount++] = booking;
             markBookingSeat(booking, schedules, scheduleCount);
-        }
 
-        Booking booking;
-
-        booking.bookingID = bId;
-        booking.scheduleID = sId;
-        booking.passengerName = name;
-        booking.passengerContact = "";
-        booking.cnicNumber = cnic;
-        booking.position.row = stoi(rowStr);
-        booking.position.col = stoi(colStr);
-        booking.tier = parseBusTier(tierStr);
-        booking.bookingTime = "";
-        booking.amountPaid = stod(fareStr);
-        booking.active = true;
-
-        // Find the schedule that this booking belongs to.
-        int sIdx = findScheduleIndex(
-            schedules,
-            scheduleCount,
-            booking.scheduleID
-        );
-
-        if (sIdx != -1)
-        {
-            int r = booking.position.row;
-            int c = booking.position.col;
-
-            // Check that the position is valid for the bus seat map.
-            if (r >= 0 && r < BUS_ROWS &&
-                c >= 0 && c < BUS_COLUMNS)
+            const int scheduleIndex =
+                findScheduleIndex(schedules, scheduleCount, booking.scheduleID);
+            if (booking.active && scheduleIndex != -1 &&
+                schedules[scheduleIndex].domain == DomainType::BUS &&
+                booking.position.row >= 0 && booking.position.row < BUS_ROWS &&
+                booking.position.col >= 0 && booking.position.col < BUS_COLUMNS)
             {
-                // Mark the seat as booked in the schedule.
-                schedules[sIdx].seatStates[r][c] = SeatState::Booked;
-
-                // Also update the bus seat map.
-                busSeats[r][c].state = SeatState::Booked;
-                busSeats[r][c].tier = booking.tier;
-                busSeats[r][c].bookingID = booking.bookingID;
+                Seat &seat =
+                    busSeats[booking.position.row][booking.position.col];
+                seat.state = SeatState::Booked;
+                seat.tier = booking.tier;
+                seat.bookingID = booking.bookingID;
             }
         }
-
-        // Store the loaded booking in the bookings array.
-        bookings[bookingCount] = booking;
-        ++bookingCount;
-    }
-}
-void saveBookings(const string &filePath, const Booking bookings[], int bookingCount)
-{
-    ofstream out(filePath, ios::trunc);
-    if (!out.is_open())
-    {
-        throw runtime_error("Failed to open bookings file for writing: " + filePath);
-    }
-
-    for (int i = 0; i < bookingCount; ++i)
-    {
-        if (!bookings[i].active)
+        catch (const invalid_argument &error)
+        {
+            if (string(error.what()) != "Header row" &&
+                string(error.what()) != "Non-bus booking row")
+            {
+                cerr << "Warning: skipping invalid booking at line "
+                     << lineNumber << ": " << error.what() << '\n';
+            }
+        }
+        catch (const exception &error)
         {
             cerr << "Warning: skipping invalid booking at line "
                  << lineNumber << ": " << error.what() << '\n';
@@ -529,6 +426,44 @@ void saveBookings(const string &filePath, const Booking bookings[], int bookingC
 
     if (bookingCount == MAX_BOOKINGS && file.peek() != char_traits<char>::eof())
         cerr << "Warning: maximum booking limit reached.\n";
+}
+
+void saveBookings(const string &filePath,
+                  const Booking bookings[],
+                  int bookingCount)
+{
+    ofstream file(filePath, ios::trunc);
+    if (!file)
+        throw runtime_error("Failed to open bookings file for writing: " + filePath);
+
+    file << "| Booking ID | Schedule | Passenger | Contact | CNIC | Seat | Tier | "
+            "Booking Time | Amount Paid | Status |\n";
+    for (int i = 0; i < bookingCount; ++i)
+    {
+        const Booking &booking = bookings[i];
+        string seatCode = "Invalid";
+        if (booking.position.row >= 0 && booking.position.row < BUS_ROWS &&
+            booking.position.col >= 0 && booking.position.col < BUS_COLUMNS)
+        {
+            seatCode = string(1, static_cast<char>('A' + booking.position.row)) +
+                       to_string(booking.position.col + 1);
+        }
+
+        file << "| " << booking.bookingID
+             << " | " << booking.scheduleID
+             << " | " << booking.passengerName
+             << " | " << booking.passengerContact
+             << " | " << booking.cnicNumber
+             << " | " << seatCode
+             << " | " << seatTierToString(booking.tier)
+             << " | " << booking.bookingTime
+             << " | " << fixed << setprecision(2) << booking.amountPaid
+             << " | " << (booking.active ? "Active" : "Cancelled")
+             << " |\n";
+    }
+
+    if (!file)
+        throw runtime_error("Failed while writing bookings file: " + filePath);
 }
 
 void logEvent(const string &logPath,
