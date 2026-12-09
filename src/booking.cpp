@@ -1,5 +1,6 @@
 #include "booking.h"
-
+#include "file_io.h"
+#include "display_stats.h"
 #include <algorithm>
 #include <array>
 #include <ctime>
@@ -12,71 +13,13 @@
 #include <vector>
 
 using namespace std;
-
-Seat busSeats[BUS_ROWS][BUS_COLUMNS];
+extern Schedule schedules[MAX_SCHEDULES];
+extern int scheduleCount;
+extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
 Booking bookings[MAX_BOOKINGS];
 int bookingCount = 0;
 
-void initializeBusSeats()
-{
-    for (int row = 0; row < BUS_ROWS; ++row)
-    {
-        for (int column = 0; column < BUS_COLUMNS; ++column)
-        {
-            busSeats[row][column].seatCode =
-                string(1, static_cast<char>('A' + row)) +
-                to_string(column + 1);
-            busSeats[row][column].state = SeatState::Available;
-            busSeats[row][column].tier = SeatTier::Standard;
-            busSeats[row][column].bookingID = "";
-        }
-    }
-}
 
-void displayBusSeatMap()
-{
-    const string GREEN = "\033[32m";
-    const string RED = "\033[31m";
-    const string YELLOW = "\033[33m";
-    const string RESET = "\033[0m";
-
-    cout << "\n========== BUS SEAT MAP ==========\n\n";
-
-    for (int row = 0; row < BUS_ROWS; ++row)
-    {
-        for (int column = 0; column < BUS_COLUMNS; ++column)
-        {
-            Seat &seat = busSeats[row][column];
-
-            if (seat.state == SeatState::Available)
-                cout << GREEN;
-            else if (seat.state == SeatState::Booked)
-                cout << RED;
-            else
-                cout << YELLOW;
-
-            cout << seat.seatCode;
-
-            if (seat.state == SeatState::Available)
-                cout << "[A]";
-            else if (seat.state == SeatState::Booked)
-                cout << "[B]";
-            else
-                cout << "[R]";
-
-            cout << RESET << " ";
-
-            if (column == 1)
-                cout << "    ";
-        }
-        cout << '\n';
-    }
-
-    cout << '\n'
-         << GREEN << "[A] Available" << RESET
-         << "   " << RED << "[B] Booked" << RESET
-         << "   " << YELLOW << "[R] Reserved" << RESET << '\n';
-}
 
 bool isValidSeatCode(string seatCode)
 {
@@ -202,16 +145,15 @@ string generateBookingID()
 string getCurrentDateTime()
 {
     time_t currentTime = time(nullptr);
-    tm localTime{};
 
-#if defined(_WIN32)
-    localtime_s(&localTime, &currentTime);
-#else
-    localtime_r(&currentTime, &localTime);
-#endif
+    // Convert current time to local time
+    tm *localTime = localtime(&currentTime);
 
     char buffer[20];
-    strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M", &localTime);
+
+    // Format the date and time as YYYY-MM-DD HH:MM
+    strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M", localTime);
+
     return string(buffer);
 }
 
@@ -290,149 +232,24 @@ static void writeBookingsTable(const string &filePath,
         throw runtime_error("Could not write bookings table: " + filePath);
 }
 
-void saveBookings(const string &filePath,
-                  const Booking bookingsToSave[],
-                  int count)
-{
-    writeBookingsTable(filePath, bookingsToSave, count);
-}
 
-void loadBookings(const string &filePath)
-{
-    initializeBusSeats();
-    bookingCount = 0;
-
-    ifstream file(filePath);
-    if (!file)
-    {
-        writeBookingsTable(filePath, bookings, bookingCount);
-        return;
-    }
-
-    string line;
-    getline(file, line);
-    const bool tableFormat = line.find(',') == string::npos;
-
-    int lineNumber = 1;
-    while (getline(file, line))
-    {
-        ++lineNumber;
-        if (line.empty())
-            continue;
-
-        try
-        {
-            Booking loaded{};
-
-            if (tableFormat)
-            {
-                if (line.find('|') == string::npos)
-                    continue;
-
-                vector<string> fields;
-                stringstream stream(line);
-                string field;
-                while (getline(stream, field, '|'))
-                    fields.push_back(field);
-
-                if (fields.empty())
-                    continue;
-
-                if (fields.front().empty())
-                    fields.erase(fields.begin());
-                if (!fields.empty() && fields.back().empty())
-                    fields.pop_back();
-                for (string &value : fields)
-                {
-                    size_t start = value.find_first_not_of(" \t\r");
-                    size_t end = value.find_last_not_of(" \t\r");
-                    value = start == string::npos
-                                ? ""
-                                : value.substr(start, end - start + 1);
-                }
-
-                if (fields.size() != 10 || fields[0] == "Booking ID")
-                    continue;
-
-                loaded.bookingID = fields[0];
-                loaded.scheduleID = fields[1];
-                loaded.passengerName = fields[2];
-                loaded.passengerContact = fields[3];
-                loaded.cnicNumber = fields[4];
-                if (!isValidSeatCode(fields[5]))
-                    throw invalid_argument("invalid seat code");
-                loaded.position = getSeatPosition(fields[5]);
-                loaded.tier = parseSeatTier(fields[6]);
-                loaded.bookingTime = fields[7];
-                loaded.amountPaid = stod(fields[8]);
-                loaded.active = fields[9] == "Active";
-            }
-            else
-            {
-                string fields[11];
-                stringstream stream(line);
-                bool valid = true;
-
-                for (int i = 0; i < 11; ++i)
-                {
-                    if (!getline(stream, fields[i], ','))
-                    {
-                        valid = false;
-                        break;
-                    }
-                }
-
-                if (!valid)
-                {
-                    cerr << "Warning: invalid CSV row at line "
-                         << lineNumber << '\n';
-                    continue;
-                }
-
-                loaded.bookingID = fields[0];
-                loaded.scheduleID = fields[1];
-                loaded.passengerName = fields[2];
-                loaded.passengerContact = fields[3];
-                loaded.cnicNumber = fields[4];
-                loaded.position.row = stoi(fields[5]);
-                loaded.position.col = stoi(fields[6]);
-                loaded.tier = parseSeatTier(fields[7]);
-                loaded.bookingTime = fields[8];
-                loaded.amountPaid = stod(fields[9]);
-                loaded.active = fields[10] == "1";
-            }
-
-            if (bookingCount >= MAX_BOOKINGS)
-            {
-                cerr << "Warning: maximum booking limit reached.\n";
-                break;
-            }
-
-            if (loaded.active &&
-                isValidSeatPosition(loaded.position, BUS_ROWS, BUS_COLUMNS))
-            {
-                Seat &seat =
-                    busSeats[loaded.position.row][loaded.position.col];
-                seat.state = SeatState::Booked;
-                seat.tier = loaded.tier;
-                seat.bookingID = loaded.bookingID;
-            }
-
-            bookings[bookingCount++] = loaded;
-        }
-        catch (const exception &error)
-        {
-            cerr << "Warning: invalid booking at line " << lineNumber
-                 << ": " << error.what() << '\n';
-        }
-    }
-
-    file.close();
-    writeBookingsTable(filePath, bookings, bookingCount);
-}
 
 void bookSeat(string scheduleID)
 {
+    
+    // Find the schedule for this booking.
+int scheduleIndex = findScheduleIndex(
+    schedules,
+    scheduleCount,
+    scheduleID
+);
+
+if (scheduleIndex == -1)
+{
+    cout << "Error: Schedule not found.\n";
+    return;
+}
+    
     string seatCode;
     cout << "\nEnter seat number: ";
     cin >> seatCode;
@@ -543,32 +360,31 @@ void bookSeat(string scheduleID)
 
     bookings[bookingCount++] = newBooking;
 
-    Seat &seat = busSeats[position.row][position.col];
-    seat.state = SeatState::Booked;
-    seat.tier = newBooking.tier;
-    seat.bookingID = newBooking.bookingID;
+// Mark the seat as booked in the bus seat map.
+Seat &seat = busSeats[position.row][position.col];
 
-    try
-    {
-        saveBookings("data/bookings.csv", bookings, bookingCount);
-    }
-    catch (const exception &error)
-    {
-        cout << "Error: " << error.what() << '\n';
-        return;
-    }
+seat.state = SeatState::Booked;
+seat.tier = newBooking.tier;
+seat.bookingID = newBooking.bookingID;
 
-    cout << "\n========== BOOKING SUCCESSFUL ==========\n";
-    cout << "Booking ID: " << newBooking.bookingID << '\n';
-    cout << "Schedule ID: " << newBooking.scheduleID << '\n';
-    cout << "Seat: " << seatCode << '\n';
-    cout << "Passenger: " << newBooking.passengerName << '\n';
-    cout << "Tier: " << seatTierToString(newBooking.tier) << '\n';
-    cout << "Fare: Rs. " << fare << '\n';
-    cout << "Discount: Rs. " << discount << '\n';
-    cout << "Amount Paid: Rs. " << newBooking.amountPaid << '\n';
-    cout << "Booking Time: " << newBooking.bookingTime << '\n';
-    cout << "\nBooking saved successfully.\n";
+// Also mark the seat as booked in the selected schedule.
+schedules[scheduleIndex].seatStates[position.row][position.col] =
+    SeatState::Booked;
+
+try
+{
+    saveBookings("data/bookings.csv", bookings, bookingCount);
+}
+catch (const exception &error)
+{
+    cout << "Error: " << error.what() << '\n';
+    return;
+}
+
+cout << "\nBooking saved successfully.\n";
+
+// Mudassir's function displays the complete ticket
+printTicket(newBooking);
 }
 
 void cancelBooking()
@@ -578,6 +394,8 @@ void cancelBooking()
     cin >> bookingID;
 
     int foundIndex = -1;
+
+    // Find the booking in the bookings array.
     for (int i = 0; i < bookingCount; ++i)
     {
         if (bookings[i].bookingID == bookingID)
@@ -600,16 +418,35 @@ void cancelBooking()
     }
 
     SeatPos position = bookings[foundIndex].position;
+
     if (isValidSeatPosition(position, BUS_ROWS, BUS_COLUMNS))
     {
+        // Make the seat available in the bus seat map.
         Seat &seat = busSeats[position.row][position.col];
+
         seat.state = SeatState::Available;
         seat.tier = SeatTier::Standard;
         seat.bookingID = "";
+
+        // Find the schedule to which this booking belongs.
+        int scheduleIndex = findScheduleIndex(
+            schedules,
+            scheduleCount,
+            bookings[foundIndex].scheduleID
+        );
+
+        // Also make the seat available in the schedule's seat grid.
+        if (scheduleIndex != -1)
+        {
+            schedules[scheduleIndex].seatStates[position.row][position.col] =
+                SeatState::Available;
+        }
     }
 
+    // Mark the booking as cancelled.
     bookings[foundIndex].active = false;
 
+    // Save the updated bookings to the CSV file.
     try
     {
         saveBookings("data/bookings.csv", bookings, bookingCount);
@@ -620,9 +457,9 @@ void cancelBooking()
         return;
     }
 
-    cout << "\nBooking " << bookingID << " cancelled successfully.\n";
+    cout << "\nBooking " << bookingID
+         << " cancelled successfully.\n";
 }
-
 void searchBooking()
 {
     string searchValue;

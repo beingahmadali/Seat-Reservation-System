@@ -1,67 +1,54 @@
-
-// int main()
-// {
-//     // Create the initial 14 x 4 seat map.
-//     initializeBusSeats();
-
-//     // Load previous bookings from the CSV file.
-//     loadBookings("data/bookings.csv");
-
-//     // Display the seat map after loading.
-//     displayBusSeatMap();
-
-//     // Test a new booking.
-//     bookSeat("B-101");
-
-//     // Display the map again.
-//     displayBusSeatMap();
-
-//     return 0;
-// }
-
-// #include <iostream>
-// #include "booking.h"
-
-// using namespace std;
-
-// int main()
-// {
-//     // Create the initial bus seat map
-//     initializeBusSeats();
-
-//     // Load existing bookings from the CSV file
-//     loadBookings("data/bookings.csv");
-
-//     // Display current seat map
-//     displayBusSeatMap();
-
-//     // Test cancellation
-//     cancelBooking();
-
-//     // Display seat map after cancellation
-//     displayBusSeatMap();
-
-//     return 0;
-// }
-
 #include <iostream>
+
 #include "booking.h"
+#include "file_io.h"
+#include "display_stats.h"
 
 using namespace std;
 
+// These are the actual variables.
+// They are created here so the whole program can use them.
+Schedule schedules[MAX_SCHEDULES];
+int scheduleCount = 0;
+
+Seat busSeats[BUS_ROWS][BUS_COLUMNS];
 int main()
 {
-    // Create the initial bus seat map
+    // Mudassir's function
     initializeBusSeats();
 
-    // Load existing bookings
-    loadBookings("data/bookings.csv");
+    // Ahmad's functions
+    loadSchedules(
+        "data/schedules.txt",
+        schedules,
+        scheduleCount
+    );
 
-    // Search for a booking
-    // searchBooking();
-    // Book a new seat
-    bookSeat("B-101");
-    // bookSeat("B-102");
+    loadBookings(
+        "data/bookings.csv",
+        bookings,
+        bookingCount,
+        schedules,
+        scheduleCount
+    );
+
+    // Mudassir's display functions
+    displaySchedulesList(
+        schedules,
+        scheduleCount
+    );
+
+    displaySummaryReport(
+        bookings,
+        bookingCount
+    );
+
+    // Mudassir's bus map
+    displayBusSeatMap();
+
+    // Your booking operation
+    // bookSeat("BUS001");
+    cancelBooking();
 
     return 0;
 }

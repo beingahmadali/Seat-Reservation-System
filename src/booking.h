@@ -43,12 +43,6 @@ void cancelBooking();
 // Searches for a booking using its booking ID
 void searchBooking();
 
-// Saves all bookings to the CSV file
-void saveBookings(const string &filePath, const Booking bookings[], int bookingCount);
-
-// Loads all bookings from the CSV file
-void loadBookings(const string &filePath);
-
 // ------------------------------------------------------------
 // Fare functions
 // ------------------------------------------------------------
