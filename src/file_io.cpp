@@ -1,242 +1,427 @@
 /*
-- File: file_io.cpp
-- Project: Multi-Domain Seat Reservation System (Bus Module)
-- Author: Muhammad Ahmad Ali (2601616)
-- Description: Implements dynamic 2-D seat grid memory, schedules.txt & bookings.csv I/O,
--              append-mode logging (system.log), and exception handling.
+ * File: file_io.cpp
+ * Project: Multi-Domain Seat Reservation System
+ * Author: Muhammad Ahmad Ali (2601616)
+ * Description: Implements schedule and booking file I/O, logging, and dynamic seat-grid memory.
  */
 
-#include "file_io.h" // Import the file_io.h pre-defined functions and structures for file I/O operations.
+#include "file_io.h"
+
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
-#include <iostream>
+#include <string>
+#include <vector>
 
 using namespace std;
 
-SeatTier parseBusTier(const string &tierStr)
+namespace
 {
-    if (tierStr == "Standard")
+string trim(const string &value)
+{
+    const size_t first = value.find_first_not_of(" \t\r\n");
+    if (first == string::npos)
+        return "";
+
+    const size_t last = value.find_last_not_of(" \t\r\n");
+    return value.substr(first, last - first + 1);
+}
+
+vector<string> split(const string &line, char delimiter)
+{
+    vector<string> fields;
+    string field;
+    stringstream stream(line);
+    while (getline(stream, field, delimiter))
+        fields.push_back(trim(field));
+    if (!line.empty() && line.back() == delimiter)
+        fields.push_back("");
+    return fields;
+}
+
+bool isDomain(const string &value)
+{
+    return value == "BUS" || value == "TRAIN" || value == "AIRLINE";
+}
+
+DomainType parseDomain(const string &value)
+{
+    if (value == "BUS")
+        return DomainType::BUS;
+    if (value == "TRAIN")
+        return DomainType::TRAIN;
+    if (value == "AIRLINE")
+        return DomainType::AIRLINE;
+    throw invalid_argument("Invalid domain type: " + value);
+}
+
+SeatTier parseBusTier(const string &tier)
+{
+    if (tier == "Standard")
         return SeatTier::Standard;
-    else if (tierStr == "Executive")
+    if (tier == "Executive")
         return SeatTier::Executive;
-    else if (tierStr == "Economy")
+    if (tier == "Economy")
         return SeatTier::Economy;
-    else
-        throw invalid_argument("Invalid seat tier: " + tierStr);
+    throw invalid_argument("Invalid bus seat tier: " + tier);
 }
 
-string busTierToString(SeatTier tier)
-{
-    switch (tier)
-    {
-    case SeatTier::Standard:
-        return "Standard";
-    case SeatTier::Executive:
-        return "Executive";
-    case SeatTier::Economy:
-        return "Economy";
-    default:
-        throw invalid_argument("Invalid seat tier enum value");
-    }
-}
-
-int findScheduleIndex(const Schedule schedules[], int scheduleCount, const string &scheduleID)
+int findScheduleIndex(const Schedule schedules[],
+                     int scheduleCount,
+                     const string &scheduleID)
 {
     for (int i = 0; i < scheduleCount; ++i)
     {
         if (schedules[i].scheduleID == scheduleID)
-        {
             return i;
-        }
     }
     return -1;
 }
 
+void initializeScheduleSeats(Schedule &schedule)
+{
+    for (int row = 0; row < MAX_SCHEDULES; ++row)
+    {
+        for (int column = 0; column < MAX_BOOKINGS; ++column)
+            schedule.seatStates[row][column] = SeatState::Available;
+    }
+}
+
+void setRoute(Schedule &schedule, const string &route)
+{
+    const size_t separator = route.find('-');
+    if (separator == string::npos || separator == 0 ||
+        separator + 1 >= route.size())
+        throw invalid_argument("Invalid route: " + route);
+
+    schedule.departureLocation = route.substr(0, separator);
+    schedule.arrivalLocation = route.substr(separator + 1);
+}
+
+void setFullCsvSchedule(const vector<string> &fields, Schedule &schedule)
+{
+    if (fields.size() < 7)
+        throw invalid_argument("Expected 7 comma-separated schedule fields");
+
+    schedule.scheduleID = fields[0];
+    schedule.domain = parseDomain(fields[1]);
+    schedule.departureLocation = fields[2];
+    schedule.arrivalLocation = fields[3];
+    schedule.departureTime = fields[4];
+    schedule.arrivalTime = fields[5];
+    schedule.totalSeats = stoi(fields[6]);
+}
+
+void setCompactSchedule(const vector<string> &fields, Schedule &schedule)
+{
+    if (fields.size() < 6 || !isDomain(fields[0]))
+        throw invalid_argument("Invalid compact schedule row");
+
+    schedule.domain = parseDomain(fields[0]);
+    schedule.scheduleID = fields[1];
+    setRoute(schedule, fields[2]);
+
+    const int rows = stoi(fields[3]);
+    const int columns = stoi(fields[4]);
+    if (rows <= 0 || columns <= 0 ||
+        rows > MAX_SCHEDULES || columns > MAX_BOOKINGS)
+        throw invalid_argument("Invalid schedule seat dimensions");
+
+    schedule.totalSeats = rows * columns;
+    schedule.departureTime.clear();
+    schedule.arrivalTime.clear();
+}
+
+void markBookingSeat(const Booking &booking,
+                     Schedule schedules[],
+                     int scheduleCount)
+{
+    if (!booking.active ||
+        booking.position.row < 0 || booking.position.row >= MAX_SCHEDULES ||
+        booking.position.col < 0 || booking.position.col >= MAX_BOOKINGS)
+        return;
+
+    const int scheduleIndex =
+        findScheduleIndex(schedules, scheduleCount, booking.scheduleID);
+    if (scheduleIndex != -1)
+    {
+        schedules[scheduleIndex]
+            .seatStates[booking.position.row][booking.position.col] =
+            SeatState::Booked;
+    }
+}
+
+Booking parseTableBooking(const vector<string> &rawFields)
+{
+    vector<string> fields = rawFields;
+    if (!fields.empty() && fields.front().empty())
+        fields.erase(fields.begin());
+    if (!fields.empty() && fields.back().empty())
+        fields.pop_back();
+    for (string &field : fields)
+        field = trim(field);
+
+    if (fields.size() != 10)
+        throw invalid_argument("Expected 10 columns in booking table");
+    if (fields[0] == "Booking ID")
+        throw invalid_argument("Header row");
+
+    Booking booking{};
+    booking.bookingID = fields[0];
+    booking.scheduleID = fields[1];
+    booking.passengerName = fields[2];
+    booking.passengerContact = fields[3];
+    booking.cnicNumber = fields[4];
+
+    const string &seatCode = fields[5];
+    if (seatCode.size() != 2 || seatCode[0] < 'A' || seatCode[0] > 'Z' ||
+        seatCode[1] < '1' || seatCode[1] > '9')
+        throw invalid_argument("Invalid seat code: " + seatCode);
+    booking.position.row = seatCode[0] - 'A';
+    booking.position.col = seatCode[1] - '1';
+
+    booking.tier = parseBusTier(fields[6]);
+    booking.bookingTime = fields[7];
+    booking.amountPaid = stod(fields[8]);
+    booking.active = fields[9] == "Active";
+    return booking;
+}
+
+Booking parseBookingCsv(const vector<string> &fields)
+{
+    Booking booking{};
+
+    if (fields.size() == 11)
+    {
+        booking.bookingID = fields[0];
+        booking.scheduleID = fields[1];
+        booking.passengerName = fields[2];
+        booking.passengerContact = fields[3];
+        booking.cnicNumber = fields[4];
+        booking.position.row = stoi(fields[5]);
+        booking.position.col = stoi(fields[6]);
+        booking.tier = parseBusTier(fields[7]);
+        booking.bookingTime = fields[8];
+        booking.amountPaid = stod(fields[9]);
+        booking.active = fields[10] == "1";
+        return booking;
+    }
+
+    if (fields.size() == 9)
+    {
+        if (fields[1] != "BUS")
+            throw invalid_argument("Non-bus booking row");
+
+        booking.bookingID = fields[0];
+        booking.scheduleID = fields[2];
+        booking.position.row = stoi(fields[3]);
+        booking.position.col = stoi(fields[4]);
+        booking.tier = parseBusTier(fields[5]);
+        booking.passengerName = fields[6];
+        booking.cnicNumber = fields[7];
+        booking.amountPaid = stod(fields[8]);
+        booking.active = true;
+        return booking;
+    }
+
+    throw invalid_argument("Unsupported booking CSV format");
+}
+} // namespace
+
 Seat **allocateSeatGrid(int rows, int cols)
 {
     if (rows <= 0 || cols <= 0)
-    {
         throw invalid_argument("Rows and columns must be positive integers.");
-    }
 
-    Seat **grid = new Seat *[rows];
-    for (int i = 0; i < rows; ++i)
+    Seat **grid = new Seat *[rows]();
+    try
     {
-        grid[i] = new Seat[cols];
-        char rowLetter = static_cast<char>('A' + i);
-        for (int j = 0; j < cols; ++j)
+        for (int row = 0; row < rows; ++row)
         {
-            grid[i][j].seatCode = string(1, rowLetter) + to_string(j + 1);
-            grid[i][j].state = SeatState::Available;
-            grid[i][j].tier = SeatTier::Standard;
-            grid[i][j].bookingID = "";
+            grid[row] = new Seat[cols];
+            for (int column = 0; column < cols; ++column)
+            {
+                grid[row][column].seatCode =
+                    string(1, static_cast<char>('A' + row)) +
+                    to_string(column + 1);
+                grid[row][column].state = SeatState::Available;
+                grid[row][column].tier = SeatTier::Standard;
+                grid[row][column].bookingID.clear();
+            }
         }
     }
+    catch (...)
+    {
+        for (int row = 0; row < rows; ++row)
+            delete[] grid[row];
+        delete[] grid;
+        throw;
+    }
+
     return grid;
 }
 
 int freeSeatGrid(Seat **&grid, int rows)
 {
     if (grid == nullptr)
-    {
         return -1;
-    }
+    if (rows < 0)
+        throw invalid_argument("Row count cannot be negative.");
 
-    for (int i = 0; i < rows; ++i)
+    for (int row = 0; row < rows; ++row)
     {
-        delete[] grid[i];
-        grid[i] = nullptr;
+        delete[] grid[row];
+        grid[row] = nullptr;
     }
     delete[] grid;
     grid = nullptr;
     return 0;
 }
 
-void loadSchedules(const string &filePath, Schedule schedules[], int &scheduleCount)
+void loadSchedules(const string &filePath,
+                   Schedule schedules[],
+                   int &scheduleCount)
 {
     ifstream file(filePath);
-    if (!file.is_open())
-    {
+    if (!file)
         throw runtime_error("Failed to open schedules file: " + filePath);
-    }
 
-    string line;
     scheduleCount = 0;
-    while (getline(file, line) && scheduleCount < MAX_SCHEDULES)
+    string line;
+    int lineNumber = 0;
+    while (getline(file, line))
     {
-        if (line.empty())
-        {
+        ++lineNumber;
+        line = trim(line);
+        if (line.empty() || line[0] == '#')
             continue;
+        if (line.find("Dummy Data") != string::npos ||
+            line.find("types.h") != string::npos)
+            continue;
+
+        if (line.find_first_not_of("0123456789") == string::npos)
+            continue;
+
+        if (scheduleCount >= MAX_SCHEDULES)
+        {
+            cerr << "Warning: maximum schedule limit reached.\n";
+            break;
         }
 
-        istringstream ss(line);
-        string token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].scheduleID = token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        if (token == "BUS")
-            schedules[scheduleCount].domain = DomainType::BUS;
-        else if (token == "TRAIN")
-            schedules[scheduleCount].domain = DomainType::TRAIN;
-        else if (token == "AIRLINE")
-            schedules[scheduleCount].domain = DomainType::AIRLINE;
-        else
-            throw invalid_argument("Invalid domain type in schedules file: " + token);
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].departureLocation = token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].arrivalLocation = token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].departureTime = token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].arrivalTime = token;
-
-        if (!getline(ss, token, ','))
-            continue;
-        schedules[scheduleCount].totalSeats = stoi(token);
-
-        for (int r = 0; r < MAX_SCHEDULES; ++r)
+        try
         {
-            for (int c = 0; c < MAX_BOOKINGS; ++c)
+            Schedule &schedule = schedules[scheduleCount];
+            if (line.find(',') != string::npos)
             {
-                schedules[scheduleCount].seatStates[r][c] = SeatState::Available;
+                const vector<string> fields = split(line, ',');
+                if (!fields.empty() && isDomain(fields[0]))
+                    setCompactSchedule(fields, schedule);
+                else
+                    setFullCsvSchedule(fields, schedule);
             }
-        }
+            else
+            {
+                istringstream stream(line);
+                vector<string> fields;
+                string field;
+                while (stream >> field)
+                    fields.push_back(field);
+                setCompactSchedule(fields, schedule);
+            }
 
-        ++scheduleCount;
+            if (schedule.totalSeats <= 0)
+                throw invalid_argument("Schedule must have at least one seat");
+
+            initializeScheduleSeats(schedule);
+            ++scheduleCount;
+        }
+        catch (const exception &error)
+        {
+            throw runtime_error("Invalid schedule at line " +
+                                to_string(lineNumber) + ": " + error.what());
+        }
     }
 }
 
-void loadBookings(const string &filePath, Booking bookings[], int &bookingCount, Schedule schedules[], int scheduleCount)
+void loadBookings(const string &filePath,
+                  Booking bookings[],
+                  int &bookingCount,
+                  Schedule schedules[],
+                  int scheduleCount)
 {
     bookingCount = 0;
     ifstream file(filePath);
-    if (!file.is_open())
-    {
+    if (!file)
         return;
-    }
 
     string line;
-    int lineNo = 0;
+    int lineNumber = 0;
+    bool firstContentLine = true;
     while (getline(file, line) && bookingCount < MAX_BOOKINGS)
     {
-        ++lineNo;
+        ++lineNumber;
+        line = trim(line);
         if (line.empty())
-        {
             continue;
-        }
-
-        stringstream ss(line);
-        string bId, domainStr, sId, rowStr, colStr, tierStr, name, cnic, fareStr;
-
-        if (!getline(ss, bId, ',') ||
-            !getline(ss, domainStr, ',') ||
-            !getline(ss, sId, ',') ||
-            !getline(ss, rowStr, ',') ||
-            !getline(ss, colStr, ',') ||
-            !getline(ss, tierStr, ',') ||
-            !getline(ss, name, ',') ||
-            !getline(ss, cnic, ',') ||
-            !getline(ss, fareStr))
-        {
-            throw runtime_error("Invalid CSV format at line " + to_string(lineNo));
-        }
-
-        if (domainStr != "BUS")
-        {
+        if (line.find_first_not_of("+-") == string::npos)
             continue;
-        }
 
-        Booking b;
-        b.bookingID = bId;
-        b.scheduleID = sId;
-        b.passengerName = name;
-        b.passengerContact = "";
-        b.cnicNumber = cnic;
-        b.position.row = stoi(rowStr);
-        b.position.col = stoi(colStr);
-        b.tier = parseBusTier(tierStr);
-        b.bookingTime = "";
-        b.amountPaid = stod(fareStr);
-        b.active = true;
-
-        int sIdx = findScheduleIndex(schedules, scheduleCount, b.scheduleID);
-        if (sIdx != -1)
+        try
         {
-            int r = b.position.row;
-            int c = b.position.col;
-            if (r >= 0 && r < MAX_SCHEDULES && c >= 0 && c < MAX_BOOKINGS)
+            Booking booking{};
+            if (line.find('|') != string::npos)
             {
-                schedules[sIdx].seatStates[r][c] = SeatState::Booked;
+                booking = parseTableBooking(split(line, '|'));
+            }
+            else
+            {
+                const vector<string> fields = split(line, ',');
+                if (firstContentLine &&
+                    (fields[0] == "BookingID" || fields[0] == "Booking ID"))
+                {
+                    firstContentLine = false;
+                    continue;
+                }
+                firstContentLine = false;
+                booking = parseBookingCsv(fields);
+            }
+
+            bookings[bookingCount++] = booking;
+            markBookingSeat(booking, schedules, scheduleCount);
+        }
+        catch (const invalid_argument &error)
+        {
+            if (string(error.what()) != "Header row" &&
+                string(error.what()) != "Non-bus booking row")
+            {
+                cerr << "Warning: skipping invalid booking at line "
+                     << lineNumber << ": " << error.what() << '\n';
             }
         }
-
-        bookings[bookingCount] = b;
-        ++bookingCount;
+        catch (const exception &error)
+        {
+            cerr << "Warning: skipping invalid booking at line "
+                 << lineNumber << ": " << error.what() << '\n';
+        }
     }
+
+    if (bookingCount == MAX_BOOKINGS && file.peek() != char_traits<char>::eof())
+        cerr << "Warning: maximum booking limit reached.\n";
 }
 
-void logEvent(const string &logPath, const string &tag, const string &message)
+void logEvent(const string &logPath,
+              const string &tag,
+              const string &message)
 {
     ofstream logFile(logPath, ios::app);
-    if (!logFile.is_open())
+    if (!logFile)
     {
-        cerr << "[WARN] Cannot append to log file: " << logPath << "\n";
+        cerr << "[WARN] Cannot append to log file: " << logPath << '\n';
         return;
     }
 
-    logFile << "[" << tag << "] " << message << "\n";
+    logFile << '[' << tag << "] " << message << '\n';
+    if (!logFile)
+        cerr << "[WARN] Failed while writing to log file: " << logPath << '\n';
 }

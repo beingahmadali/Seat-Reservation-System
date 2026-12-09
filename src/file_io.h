@@ -5,26 +5,28 @@
  * Description: File loading, saving, logging, dynamic grid memory, and exception-safe I/O.
  */
 
-#ifndef FILE_IO_H //?  Ifndef means: if it is Not defined. This is a header guard to prevent multiple inclusions of this header file.
-#define FILE_IO_H  
-#include "types.h" // Importing custom types and structures from types.h file.
-#include <string>  
-using namespace std;
+#ifndef FILE_IO_H
+#define FILE_IO_H
 
-// Allocation a 2-D Seat grid of size [rows][cols] and sets seats to Available ("A1", "A2", etc.)
+#include "types.h"
 
-    Seat **allocateSeatGrid(int rows, int cols);
+#include <string>
 
-// Frees a dynamically allocated 2-D Seat grid using delete[] (Array of pointers to arrays).
-void freeSeatGrid(Seat **grid, int rows);
+Seat **allocateSeatGrid(int rows, int cols);
+int freeSeatGrid(Seat **&grid, int rows);
 
-// Frees a dynamically grids for all load schedules using delete[] (Array of pointers to arrays).
-void loadSchedules(const string &filePath, Schedule schedules[], int &scheduleCount);
+void loadSchedules(const std::string &filePath,
+                   Schedule schedules[],
+                   int &scheduleCount);
 
-// Loads existing bookings from bookings.csv and marks those seats as Booked
-void loadBookings(const string &filePath, Booking bookings[], int &bookingCount, Schedule schedules[], int scheduleCount);
+void loadBookings(const std::string &filePath,
+                  Booking bookings[],
+                  int &bookingCount,
+                  Schedule schedules[],
+                  int scheduleCount);
 
-    // Appends a single log line to system.log using ios::app
-    void logEvent(const string &logPath, const string &tag, const string &message);
+void logEvent(const std::string &logPath,
+              const std::string &tag,
+              const std::string &message);
 
-    #endif // FILE_IO_H (Simple header guard to prevent multiple inclusions of this header file)
+#endif

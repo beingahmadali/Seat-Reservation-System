@@ -113,31 +113,29 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     for (int row = 0; row < rows; ++row)
     {
         char rowChar = static_cast<char>('A' + row);
-        cout <<" Row " << rowChar << "  ";
+        cout << " Row " << rowChar << "  ";
         for (int col = 0; col < cols; ++col)
         {
             int seatIndex = row * cols + col;
             bool isBooked = false;
             bool isReserved = false;
 
-            //2D array check for seat state
-            if ( seatIndex < MAX_BOOKINGS)
+            // 2D array check for seat state
+            if (seatIndex < MAX_BOOKINGS)
             {
                 if (schedule.seatStates[row][col] == SeatState::Booked)
-                
 
-                  { 
-                     isBooked = true;
-                  }
-                else if (schedule.seatStates[row][col] == SeatState::Reserved)
-                
-                    {
-                        isReserved = true;
-                    }
+                {
+                    isBooked = true;
                 }
-            
+                else if (schedule.seatStates[row][col] == SeatState::Reserved)
 
-            //GLOBAL BOOKING []
+                {
+                    isReserved = true;
+                }
+            }
+
+            // GLOBAL BOOKING []
             for (int i = 0; i < bookingCount; ++i)
             {
                 if (bookings[i].active && bookings[i].scheduleID == schedule.scheduleID &&
@@ -147,23 +145,24 @@ void displayScheduleSeatGrid(const Schedule &schedule)
                     break;
                 }
             }
-            if (isBooked){
+            if (isBooked)
+            {
                 cout << "[XX]";
             }
             else if (isReserved)
-               { cout << "[RR]";
-               }
+            {
+                cout << "[RR]";
+            }
             else
-               { string code = formatSeatCode(row, col);
+            {
+                string code = formatSeatCode(row, col);
                 cout << "[" << setw(2) << left << code << "]";
-               }
-               if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
+            }
+            if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
                 (schedule.domain != DomainType::AIRLINE && col == 1))
-                {
-                    cout << "   ";
-                }
-
-
+            {
+                cout << "   ";
+            }
         }
         cout << "\n";
     }
@@ -387,6 +386,4 @@ void displaySummaryReport(const Booking bookingsList[], int totalBookings)
     cout << "--------------------------------------------------------\n";
     cout << "Total Revenue Collected : Rs. " << fixed << setprecision(2) << totalRevenue << "\n";
     cout << "========================================================\n";
-}
-=======
 }
