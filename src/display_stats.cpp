@@ -1,19 +1,33 @@
 /*
- * File: display_stats.cpp
- * Project: Multi-Domain Seat Reservation System
- * Author: Muhammad Mudassir (2601619)
- * Description: Implementation of 2-D seat map display, row/column boundary checks,
- *              ticket printing, and 1-D array summary statistics.
+- File: display_stats.cpp
+- Project: Multi-Domain Seat Reservation System
+- Author: Muhammad Mudassir (2601619)
+- Description: Implementation of 2-D seat map display, row/column boundary checks,
+-              ticket printing, and 1-D array summary statistics.
  */
 
-#include "display_stats.h"
-#include "booking.h"
-#include "iostream"
-#include "iomanip"
-#include "string"
+ #include "display_stats.h"
+ #include "booking.h"
+ #include "iostream"
+ #include "iomanip"
+ #include "string"
 
-using namespace std;
-static double getDomainBaseFare(DomainType domain)
+ using namespace std;
+ static string domainToString(DomainType domain)
+ {
+     switch (domain)
+     {
+     case DomainType::BUS:
+         return "BUS";
+     case DomainType::TRAIN:
+         return "TRAIN";
+     case DomainType::AIRLINE:
+         return "AIRLINE";
+     default:
+         return "UNKNOWN";
+     }
+ }
+ static double getDomainBaseFare(DomainType domain)
 {
     switch (domain)
     {
@@ -28,7 +42,7 @@ static double getDomainBaseFare(DomainType domain)
     }
 }
 
-static void getDomainLayout(DomainType domain, int totalSeats, int &rows, int &cols)
+ static void getDomainLayout(DomainType domain, int totalSeats, int &rows, int &cols)
 {
     if (domain == DomainType::AIRLINE)
     {
@@ -45,7 +59,7 @@ static void getDomainLayout(DomainType domain, int totalSeats, int &rows, int &c
         rows = 26;
 }
 
-// ------------------------------------------------------------
+ // ------------------------------------------------------------
 // Boundary & Validation Functions
 // ------------------------------------------------------------
 
@@ -55,16 +69,15 @@ bool isWithinBounds(int row, int col, int maxRows, int maxCols)
 }
 string formatSeatCode(int row, int col)
 {
-    if (row < 0 || row >= 26 || col < 0)
-    {
-        return "INVALID";
-    }
+if (row < 0 || row >=26 || col < 0 )
+
+    return "INVALID";
 
     char rowLetter = static_cast<char>('A' + row);
     return string(1, rowLetter) + to_string(col + 1);
 }
 
-// ------------------------------------------------------------
+    // ------------------------------------------------------------
 // 2-D Seat Grid & Ticket Display Functions
 // ------------------------------------------------------------
 
@@ -73,16 +86,15 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     string routeTitle = schedule.departureLocation + " _ " + schedule.arrivalLocation;
     double baseFare = getDomainBaseFare(schedule.domain);
     cout << "\n================================================================\n";
-    cout << " Seat Grid for " << schedule.scheduleID
-         << "(" << routeTitle << ") - Base Fare: Rs. "
-         << fixed << setprecision(0) << baseFare;
+    cout << " Seat Grid for " << schedule.scheduleID 
+     <<"(" << routeTitle << ") - Base Fare: Rs. " 
+     << fixed << setprecision(0) << baseFare;
 
-    if (schedule.domain == DomainType::BUS)
-    {
-        cout << " | Standard: " << baseFare
-             << " | Executive: " << baseFare * 1.30;
-    }
-    else if (schedule.domain == DomainType::TRAIN)
+     if (schedule.domain == DomainType::BUS)
+     {
+         cout << " | Standard: " << baseFare
+         << " | Executive: " << baseFare * 1.30;
+     }else if (schedule.domain == DomainType::TRAIN)
     {
         cout << " | Economy: " << baseFare
              << " | AC-Business: " << (baseFare * 1.30);
@@ -113,29 +125,31 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     for (int row = 0; row < rows; ++row)
     {
         char rowChar = static_cast<char>('A' + row);
-        cout << " Row " << rowChar << "  ";
+        cout <<" Row " << rowChar << "  ";
         for (int col = 0; col < cols; ++col)
         {
             int seatIndex = row * cols + col;
             bool isBooked = false;
             bool isReserved = false;
 
-            // 2D array check for seat state
-            if (seatIndex < MAX_BOOKINGS)
+            //2D array check for seat state
+            if ( seatIndex < MAX_BOOKINGS)
             {
                 if (schedule.seatStates[row][col] == SeatState::Booked)
+                
 
-                {
-                    isBooked = true;
-                }
+                  { 
+                     isBooked = true;
+                  }
                 else if (schedule.seatStates[row][col] == SeatState::Reserved)
-
-                {
-                    isReserved = true;
+                
+                    {
+                        isReserved = true;
+                    }
                 }
-            }
+            
 
-            // GLOBAL BOOKING []
+            //GLOBAL BOOKING []
             for (int i = 0; i < bookingCount; ++i)
             {
                 if (bookings[i].active && bookings[i].scheduleID == schedule.scheduleID &&
@@ -145,24 +159,23 @@ void displayScheduleSeatGrid(const Schedule &schedule)
                     break;
                 }
             }
-            if (isBooked)
-            {
+            if (isBooked){
                 cout << "[XX]";
             }
             else if (isReserved)
-            {
-                cout << "[RR]";
-            }
+               { cout << "[RR]";
+               }
             else
-            {
-                string code = formatSeatCode(row, col);
+               { string code = formatSeatCode(row, col);
                 cout << "[" << setw(2) << left << code << "]";
-            }
-            if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
+               }
+               if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
                 (schedule.domain != DomainType::AIRLINE && col == 1))
-            {
-                cout << "   ";
-            }
+                {
+                    cout << "   ";
+                }
+
+
         }
         cout << "\n";
     }
@@ -386,4 +399,4 @@ void displaySummaryReport(const Booking bookingsList[], int totalBookings)
     cout << "--------------------------------------------------------\n";
     cout << "Total Revenue Collected : Rs. " << fixed << setprecision(2) << totalRevenue << "\n";
     cout << "========================================================\n";
-}
+} 
