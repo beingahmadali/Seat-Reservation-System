@@ -12,20 +12,14 @@
 #include "string"
 
 using namespace std;
-static string domainToString(DomainType domain)
-{
-    switch (domain)
-    {
-    case DomainType::BUS:
-        return "BUS";
-    case DomainType::TRAIN:
-        return "TRAIN";
-    case DomainType::AIRLINE:
-        return "AIRLINE";
-    default:
-        return "UNKNOWN";
-    }
-}
+#include "display_stats.h"
+#include "booking.h"
+#include "iostream"
+#include "iomanip"
+#include "string"
+#include "types.h"
+using namespace std;
+extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
 static double getDomainBaseFare(DomainType domain)
 {
     switch (domain)
@@ -40,14 +34,7 @@ static double getDomainBaseFare(DomainType domain)
         return 2500.0;
     }
 }
-#include "display_stats.h"
-#include "booking.h"
-#include "iostream"
-#include "iomanip"
-#include "string"
-#include "types.h"
-using namespace std;
-extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
+
 void initializeBusSeats()
 {
     for (int row = 0; row < BUS_ROWS; ++row)
@@ -107,21 +94,6 @@ void displayBusSeatMap()
          << GREEN << "[A] Available" << RESET
          << "   " << RED << "[B] Booked" << RESET
          << "   " << YELLOW << "[R] Reserved" << RESET << '\n';
-}
-
-static double getDomainBaseFare(DomainType domain)
-{
-    switch (domain)
-    {
-    case DomainType::BUS:
-        return 2500.0;
-    case DomainType::TRAIN:
-        return 4800.0;
-    case DomainType::AIRLINE:
-        return 18500.0;
-    default:
-        return 2500.0;
-    }
 }
 
 static void getDomainLayout(DomainType domain, int totalSeats, int &rows, int &cols)

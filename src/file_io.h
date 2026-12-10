@@ -38,4 +38,7 @@ void logEvent(
     const string &message
 );
 
+Seat **allocateSeatGrid(int rows, int cols);
+int freeSeatGrid(Seat **&grid, int rows);
+
 #endif

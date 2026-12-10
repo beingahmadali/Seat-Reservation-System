@@ -103,14 +103,16 @@ double calculateFare(SeatTier tier)
 {
     switch (tier)
     {
-    case SeatTier::Economy:
-        return 2000;
-    case SeatTier::Standard:
-        return 2500;
-    case SeatTier::Executive:
-        return 3250;
-    default:
-        return 2500;
+    case SeatTier::Economy: return 2000;
+    case SeatTier::Standard: return 2500;
+    case SeatTier::Executive: return 3250;
+    case SeatTier::Berth: return 6240;
+    case SeatTier::Sleeper: return 7200;
+    case SeatTier::EconomyPlus: return 24050;
+    case SeatTier::Business: return 37000;
+    case SeatTier::ACBusiness: return 6240;
+    case SeatTier::FirstClass: return 55500;
+    default: return 2500;
     }
 }
 
@@ -254,20 +256,33 @@ if (scheduleIndex == -1)
     cout << "\nEnter seat number: ";
     cin >> seatCode;
 
-    if (!isValidSeatCode(seatCode))
+    int rows = BUS_ROWS;
+    int columns = BUS_COLUMNS;
+    if (schedules[scheduleIndex].domain == DomainType::AIRLINE)
     {
-        cout << "Error: Invalid seat code. Use A1 through N4.\n";
+        rows = (schedules[scheduleIndex].totalSeats + 5) / 6;
+        columns = 6;
+    }
+    else if (schedules[scheduleIndex].domain == DomainType::TRAIN)
+    {
+        rows = (schedules[scheduleIndex].totalSeats + 3) / 4;
+        columns = 4;
+    }
+
+    if (seatCode.length() != 2)
+    {
+        cout << "Error: Invalid seat code.\n";
         return;
     }
 
     SeatPos position = getSeatPosition(seatCode);
-    if (!isValidSeatPosition(position, BUS_ROWS, BUS_COLUMNS))
+    if (!isValidSeatPosition(position, rows, columns))
     {
         cout << "Error: Invalid seat position.\n";
         return;
     }
 
-    if (busSeats[position.row][position.col].state != SeatState::Available)
+    if (schedules[scheduleIndex].seatStates[position.row][position.col] != SeatState::Available)
     {
         cout << "Error: Seat " << seatCode
              << " is already booked or reserved.\n";
@@ -299,7 +314,8 @@ if (scheduleIndex == -1)
             return;
         }
 
-        if (newBooking.passengerContact.length() == 11)
+        if (newBooking.passengerContact.length() == 11 &&
+            all_of(newBooking.passengerContact.begin(), newBooking.passengerContact.end(), ::isdigit))
             break;
 
         cout << "Error: Invalid contact number. Must be 11 digits. Please try again.\n";
@@ -314,7 +330,8 @@ if (scheduleIndex == -1)
             return;
         }
 
-        if (newBooking.cnicNumber.length() == 13)
+        if (newBooking.cnicNumber.length() == 13 &&
+            all_of(newBooking.cnicNumber.begin(), newBooking.cnicNumber.end(), ::isdigit))
             break;
 
         cout << "Error: Invalid CNIC number. Must be 13 digits. Please try again.\n";
@@ -334,18 +351,38 @@ if (scheduleIndex == -1)
 
     int tierChoice = 0;
     cout << "\n========== SELECT SEAT TIER ==========\n";
-    cout << "1. Economy   - Rs. 2000\n";
-    cout << "2. Standard  - Rs. 2500\n";
-    cout << "3. Executive - Rs. 3250\n";
+    if (schedules[scheduleIndex].domain == DomainType::BUS)
+    {
+        cout << "1. Economy   - Rs. 2000\n";
+        cout << "2. Standard  - Rs. 2500\n";
+        cout << "3. Executive - Rs. 3250\n";
+    }
+    else if (schedules[scheduleIndex].domain == DomainType::TRAIN)
+    {
+        cout << "1. Economy - Rs. 4800\n";
+        cout << "2. Berth   - Rs. 6240\n";
+        cout << "3. Sleeper - Rs. 7200\n";
+    }
+    else
+    {
+        cout << "1. Economy     - Rs. 18500\n";
+        cout << "2. EconomyPlus - Rs. 24050\n";
+        cout << "3. Business    - Rs. 37000\n";
+        cout << "4. FirstClass  - Rs. 55500\n";
+    }
     cout << "Enter your choice: ";
     cin >> tierChoice;
 
     if (tierChoice == 1)
         newBooking.tier = SeatTier::Economy;
     else if (tierChoice == 2)
-        newBooking.tier = SeatTier::Standard;
+        newBooking.tier = schedules[scheduleIndex].domain == DomainType::TRAIN ? SeatTier::Berth :
+                          schedules[scheduleIndex].domain == DomainType::AIRLINE ? SeatTier::EconomyPlus : SeatTier::Standard;
     else if (tierChoice == 3)
-        newBooking.tier = SeatTier::Executive;
+        newBooking.tier = schedules[scheduleIndex].domain == DomainType::TRAIN ? SeatTier::Sleeper :
+                          schedules[scheduleIndex].domain == DomainType::AIRLINE ? SeatTier::Business : SeatTier::Executive;
+    else if (tierChoice == 4 && schedules[scheduleIndex].domain == DomainType::AIRLINE)
+        newBooking.tier = SeatTier::FirstClass;
     else
     {
         cout << "Error: Invalid tier choice.\n";
@@ -353,6 +390,15 @@ if (scheduleIndex == -1)
     }
 
     double fare = calculateFare(newBooking.tier);
+    if (schedules[scheduleIndex].domain == DomainType::TRAIN && newBooking.tier == SeatTier::Economy)
+        fare = 4800;
+    if (schedules[scheduleIndex].domain == DomainType::AIRLINE)
+    {
+        if (newBooking.tier == SeatTier::Economy) fare = 18500;
+        if (newBooking.tier == SeatTier::EconomyPlus) fare = 24050;
+        if (newBooking.tier == SeatTier::Business) fare = 37000;
+        if (newBooking.tier == SeatTier::FirstClass) fare = 55500;
+    }
     double discount = calculateDiscount(fare);
     newBooking.amountPaid = fare - discount;
     newBooking.bookingTime = getCurrentDateTime();
