@@ -87,6 +87,6 @@ Row A [ A1 ] [ XX ] [ A3 ] [ A4 ]
 Row B [ B1 ] [ B2 ] [ B3 ] [ B4 ]
 Row C [ C1 ] [ C2 ] [ C3 ] [ C4 ]
 
-Legend: [A1] = Available [XX] = Booked
+Red = Booked,  Green = Available [white] = Booked
 
 ```
