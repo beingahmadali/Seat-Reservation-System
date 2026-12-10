@@ -15,6 +15,9 @@ static int readChoice()
     int choice;
     while (!(cin >> choice))
     {
+        if (cin.eof())
+            return -1;
+
         cin.clear();
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
         cout << "Invalid input. Enter a number: ";
@@ -36,6 +39,7 @@ static void showDomainMenu(DomainType domain)
         cout << "\nEnter choice: ";
 
         int choice = readChoice();
+        if (choice == -1) return;
         if (choice == 5) return;
 
         if (choice == 1)
@@ -103,6 +107,8 @@ int main()
             cout << "Enter choice: ";
 
             int choice = readChoice();
+            if (choice == -1)
+                return 0;
             if (choice == 1) showDomainMenu(DomainType::BUS);
             else if (choice == 2) showDomainMenu(DomainType::TRAIN);
             else if (choice == 3) showDomainMenu(DomainType::AIRLINE);

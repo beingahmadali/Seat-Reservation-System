@@ -1,8 +1,10 @@
 ﻿#include "file_io.h"
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <iostream>
+#include <array>
 #include <vector>
 #include <iomanip>
 
@@ -62,12 +64,38 @@ void setCompactSchedule(const vector<string> &fields, Schedule &schedule) {
     size_t dash = fields[2].find('-');
     if (dash == string::npos || dash == 0 || dash + 1 >= fields[2].size())
         throw invalid_argument("Invalid route: " + fields[2]);
-    schedule.departureLocation = trim(fields[2].substr(0, dash));
-    schedule.arrivalLocation = trim(fields[2].substr(dash + 1));
+
+    if (schedule.domain == DomainType::AIRLINE)
+    {
+        const size_t lastDash = fields[2].rfind('-');
+        const size_t previousDash =
+            lastDash == string::npos || lastDash == 0
+                ? string::npos
+                : fields[2].rfind('-', lastDash - 1);
+        if (previousDash != string::npos)
+        {
+            schedule.departureLocation =
+                trim(fields[2].substr(previousDash + 1,
+                                      lastDash - previousDash - 1));
+            schedule.arrivalLocation = trim(fields[2].substr(lastDash + 1));
+        }
+        else
+        {
+            schedule.departureLocation = trim(fields[2].substr(0, dash));
+            schedule.arrivalLocation = trim(fields[2].substr(dash + 1));
+        }
+    }
+    else
+    {
+        schedule.departureLocation = trim(fields[2].substr(0, dash));
+        schedule.arrivalLocation = trim(fields[2].substr(dash + 1));
+    }
 
     int rows = stoi(fields[3]);
     int cols = stoi(fields[4]);
-    if (rows <= 0 || cols <= 0 || rows > MAX_SCHEDULES || cols > MAX_BOOKINGS)
+    const int expectedColumns =
+        schedule.domain == DomainType::AIRLINE ? 6 : BUS_COLUMNS;
+    if (rows <= 0 || rows > 26 || cols != expectedColumns)
         throw invalid_argument("Invalid schedule seat dimensions");
     schedule.totalSeats = rows * cols;
     schedule.departureTime.clear();
@@ -83,6 +111,10 @@ void setCsvSchedule(const vector<string> &fields, Schedule &schedule) {
     schedule.departureTime = fields[4];
     schedule.arrivalTime = fields[5];
     schedule.totalSeats = stoi(fields[6]);
+    const int columns =
+        schedule.domain == DomainType::AIRLINE ? 6 : BUS_COLUMNS;
+    if (schedule.totalSeats <= 0 || schedule.totalSeats > 26 * columns)
+        throw invalid_argument("Invalid schedule seat capacity");
 }
 
 Booking parseTableBooking(const string &line) {
@@ -100,7 +132,9 @@ Booking parseTableBooking(const string &line) {
     booking.passengerName = fields[2];
     booking.passengerContact = fields[3];
     booking.cnicNumber = fields[4];
-    if (fields[5].size() != 2)
+    if (fields[5].size() != 2 ||
+        fields[5][0] < 'A' || fields[5][0] > 'Z' ||
+        fields[5][1] < '1' || fields[5][1] > '6')
         throw invalid_argument("Invalid seat code: " + fields[5]);
     booking.position.row = fields[5][0] - 'A';
     booking.position.col = fields[5][1] - '1';
@@ -134,9 +168,29 @@ void markBookingSeat(const Booking &booking, Schedule schedules[], int scheduleC
     if (!booking.active) return;
     int scheduleIndex = findScheduleIndex(schedules, scheduleCount, booking.scheduleID);
     if (scheduleIndex != -1)
-        schedules[scheduleIndex].seatStates[booking.position.row][booking.position.col] = SeatState::Booked;
+    {
+        const Schedule &schedule = schedules[scheduleIndex];
+        const int columns = schedule.domain == DomainType::AIRLINE ? 6 : BUS_COLUMNS;
+        const int rows = schedule.totalSeats > 0
+                             ? (schedule.totalSeats + columns - 1) / columns
+                             : 0;
 
-    if (booking.position.row >= 0 && booking.position.row < BUS_ROWS &&
+        if (booking.position.row < 0 || booking.position.row >= rows ||
+            booking.position.col < 0 || booking.position.col >= columns ||
+            booking.position.row >= MAX_SCHEDULES ||
+            booking.position.col >= MAX_BOOKINGS)
+            throw invalid_argument("Seat position is outside the schedule");
+
+        const int seatIndex = booking.position.row * columns + booking.position.col;
+        if (seatIndex >= schedule.totalSeats)
+            throw invalid_argument("Seat position is outside the schedule");
+
+        schedules[scheduleIndex].seatStates[booking.position.row][booking.position.col] = SeatState::Booked;
+    }
+
+    if (scheduleIndex != -1 &&
+        schedules[scheduleIndex].domain == DomainType::BUS &&
+        booking.position.row >= 0 && booking.position.row < BUS_ROWS &&
         booking.position.col >= 0 && booking.position.col < BUS_COLUMNS) {
         busSeats[booking.position.row][booking.position.col].state = SeatState::Booked;
         busSeats[booking.position.row][booking.position.col].tier = booking.tier;
@@ -198,7 +252,7 @@ void loadSchedules(const string &filePath, Schedule schedules[], int &scheduleCo
         ++lineNumber;
         line = trim(line);
         if (line.empty() || line[0] == '#' || line[0] == '-' || line[0] == '>') continue;
-        if (line.find_first_of("012345") == 0 && line.find(',') == string::npos) continue;
+        if (line.find_first_not_of("0123456789") == string::npos) continue;
 
         try {
             Schedule &schedule = schedules[scheduleCount];
@@ -245,6 +299,7 @@ void loadBookings(const string &filePath, Booking bookings[], int &bookingCount,
         ++lineNumber;
         line = trim(line);
         if (line.empty() || line[0] == '+' || line[0] == '-') continue;
+        if (line.find("| Booking ID") != string::npos) continue;
         try {
             Booking booking{};
             if (line.find('|') != string::npos)
@@ -254,8 +309,8 @@ void loadBookings(const string &filePath, Booking bookings[], int &bookingCount,
                 if (!fields.empty() && (fields[0] == "BookingID" || fields[0] == "Booking ID")) continue;
                 booking = parseCsvBooking(fields);
             }
-            bookings[bookingCount++] = booking;
             markBookingSeat(booking, schedules, scheduleCount);
+            bookings[bookingCount++] = booking;
         } catch (const exception &error) {
             cerr << "Warning: skipping invalid booking at line " << lineNumber
                  << ": " << error.what() << '\n';
@@ -267,22 +322,19 @@ void saveBookings(const string &filePath, const Booking bookings[], int bookingC
     ofstream out(filePath, ios::trunc);
     if (!out) throw runtime_error("Failed to open bookings file for writing: " + filePath);
 
-    const char *headers[] = {"Booking ID", "Schedule", "Passenger", "Contact", "CNIC", "Seat", "Tier", "Booking Time", "Amount Paid", "Status"};
-    int widths[] = {10,8,9,7,10,4,8,12,11,8};
-    out << '+';
-    for (int width : widths) out << string(width + 2, '-') << '+';
-    out << '\n';
-    out << '|';
-    for (int i = 0; i < 10; ++i) out << ' ' << left << setw(widths[i]) << headers[i] << " |";
-    out << '\n';
-    out << '+';
-    for (int width : widths) out << string(width + 2, '-') << '+';
-    out << '\n';
+    const array<string, 10> headers = {
+        "Booking ID", "Schedule", "Passenger", "Contact", "CNIC",
+        "Seat", "Tier", "Booking Time", "Amount Paid", "Status"};
+    array<size_t, 10> widths{};
+    vector<array<string, 10>> rows;
+
+    for (size_t column = 0; column < headers.size(); ++column)
+        widths[column] = headers[column].size();
 
     for (int i = 0; i < bookingCount; ++i) {
         string seat = "Invalid";
-        if (bookings[i].position.row >= 0 && bookings[i].position.row < BUS_ROWS &&
-            bookings[i].position.col >= 0 && bookings[i].position.col < BUS_COLUMNS)
+        if (bookings[i].position.row >= 0 && bookings[i].position.row < 26 &&
+            bookings[i].position.col >= 0 && bookings[i].position.col < 6)
             seat = string(1, static_cast<char>('A' + bookings[i].position.row)) + to_string(bookings[i].position.col + 1);
 
         string tier = "Standard";
@@ -297,17 +349,45 @@ void saveBookings(const string &filePath, const Booking bookings[], int bookingC
             case SeatTier::Business: tier = "Business"; break;
             case SeatTier::FirstClass: tier = "FirstClass"; break;
         }
-        string values[] = {bookings[i].bookingID, bookings[i].scheduleID, bookings[i].passengerName,
-                           bookings[i].passengerContact, bookings[i].cnicNumber, seat, tier,
-                           bookings[i].bookingTime, to_string(static_cast<long long>(bookings[i].amountPaid)),
-                           bookings[i].active ? "Active" : "Cancelled"};
-        out << '|';
-        for (int col = 0; col < 10; ++col) out << ' ' << left << setw(widths[col]) << values[col] << " |";
-        out << '\n';
+        ostringstream amount;
+        amount << fixed << setprecision(2) << bookings[i].amountPaid;
+
+        array<string, 10> values = {
+            bookings[i].bookingID,
+            bookings[i].scheduleID,
+            bookings[i].passengerName,
+            bookings[i].passengerContact,
+            bookings[i].cnicNumber,
+            seat,
+            tier,
+            bookings[i].bookingTime,
+            amount.str(),
+            bookings[i].active ? "Active" : "Cancelled"};
+
+        for (size_t column = 0; column < values.size(); ++column)
+            widths[column] = max(widths[column], values[column].size());
+        rows.push_back(values);
     }
-    out << '+';
-    for (int width : widths) out << string(width + 2, '-') << '+';
-    out << '\n';
+
+    auto writeBorder = [&]() {
+        for (size_t width : widths)
+            out << '+' << string(width + 2, '-');
+        out << "+\n";
+    };
+    auto writeRow = [&](const array<string, 10> &values) {
+        for (size_t column = 0; column < values.size(); ++column)
+            out << "| " << left << setw(static_cast<int>(widths[column]))
+                << values[column] << ' ';
+        out << "|\n";
+    };
+
+    writeBorder();
+    writeRow(headers);
+    writeBorder();
+    for (const auto &row : rows)
+        writeRow(row);
+    writeBorder();
+
     if (!out) throw runtime_error("Could not write bookings table: " + filePath);
 }
 

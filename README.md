@@ -41,7 +41,7 @@ Open a terminal in the project root folder.
 Run this command when you first build the program or after changing source code:
 
 ```powershell
-g++ -std=c++17 src/main.cpp src/booking.cpp src/file_io.cpp -o seat-reservation.exe
+g++ -std=c++17 -Wall -Wextra -Isrc src/main.cpp src/booking.cpp src/file_io.cpp src/display_stats.cpp -o seat-reservation.exe
 ````
 
 ### 2. Run the program
@@ -50,10 +50,7 @@ g++ -std=c++17 src/main.cpp src/booking.cpp src/file_io.cpp -o seat-reservation.
 .\seat-reservation.exe
 ```
 
-The selected operation depends on the active function call in `src/main.cpp`:
-
-- **Place a new booking:** keep `bookSeat("B-101");` uncommented and `searchBooking();` commented. This is the current setting. Enter the requested seat and passenger details; the booking is saved in `data/bookings.csv`.
-- **Search existing bookings:** comment out `bookSeat("B-101");` and uncomment `searchBooking();`. Then compile again and run the executable. Enter a booking ID, CNIC, passenger name, or contact number to search.
+The program starts with a menu. Choose Bus, Train, or Airline, then select an operation. To place a booking, choose **Book a seat** and enter the schedule ID and requested details. To search, choose **Search Booking** from the main menu. Bookings are stored in `data/bookings.csv`.
 
 The compile command creates the executable; it does not run the program. Use the run command after compiling.
 

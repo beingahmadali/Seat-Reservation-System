@@ -2,15 +2,11 @@
 #include "file_io.h"
 #include "display_stats.h"
 #include <algorithm>
-#include <array>
+#include <cctype>
 #include <ctime>
-#include <fstream>
-#include <iomanip>
 #include <iostream>
-#include <sstream>
 #include <stdexcept>
 #include <string>
-#include <vector>
 
 using namespace std;
 extern Schedule schedules[MAX_SCHEDULES];
@@ -18,8 +14,6 @@ extern int scheduleCount;
 extern Seat busSeats[BUS_ROWS][BUS_COLUMNS];
 Booking bookings[MAX_BOOKINGS];
 int bookingCount = 0;
-
-
 
 bool isValidSeatCode(string seatCode)
 {
@@ -29,8 +23,8 @@ bool isValidSeatCode(string seatCode)
     char row = seatCode[0];
     char column = seatCode[1];
 
-    return row >= 'A' && row < 'A' + BUS_ROWS &&
-           column >= '1' && column < '1' + BUS_COLUMNS;
+    return row >= 'A' && row <= 'Z' &&
+           column >= '1' && column <= '6';
 }
 
 SeatPos getSeatPosition(string seatCode)
@@ -103,16 +97,26 @@ double calculateFare(SeatTier tier)
 {
     switch (tier)
     {
-    case SeatTier::Economy: return 2000;
-    case SeatTier::Standard: return 2500;
-    case SeatTier::Executive: return 3250;
-    case SeatTier::Berth: return 6240;
-    case SeatTier::Sleeper: return 7200;
-    case SeatTier::EconomyPlus: return 24050;
-    case SeatTier::Business: return 37000;
-    case SeatTier::ACBusiness: return 6240;
-    case SeatTier::FirstClass: return 55500;
-    default: return 2500;
+    case SeatTier::Economy:
+        return 2000;
+    case SeatTier::Standard:
+        return 2500;
+    case SeatTier::Executive:
+        return 3250;
+    case SeatTier::Berth:
+        return 6240;
+    case SeatTier::Sleeper:
+        return 7200;
+    case SeatTier::EconomyPlus:
+        return 24050;
+    case SeatTier::Business:
+        return 37000;
+    case SeatTier::ACBusiness:
+        return 6240;
+    case SeatTier::FirstClass:
+        return 55500;
+    default:
+        return 2500;
     }
 }
 
@@ -159,117 +163,41 @@ string getCurrentDateTime()
     return string(buffer);
 }
 
-static void writeBookingsTable(const string &filePath,
-                               const Booking records[],
-                               int count)
+static void getScheduleSeatDimensions(const Schedule &schedule,
+                                      int &rows,
+                                      int &columns)
 {
-    const array<string, 10> headers = {
-        "Booking ID", "Schedule", "Passenger", "Contact", "CNIC",
-        "Seat", "Tier", "Booking Time", "Amount Paid", "Status"};
-    vector<array<string, 10>> rows;
-    array<size_t, 10> widths;
-
-    for (size_t column = 0; column < headers.size(); ++column)
-        widths[column] = headers[column].size();
-    for (int i = 0; i < count; ++i)
-    {
-        if (!records[i].active)
-            continue;
-
-        string seatCode = "Invalid";
-        if (isValidSeatPosition(records[i].position, BUS_ROWS, BUS_COLUMNS))
-        {
-            seatCode = string(1, static_cast<char>('A' + records[i].position.row)) +
-                       to_string(records[i].position.col + 1);
-        }
-
-        ostringstream amount;
-        amount << fixed << setprecision(2) << records[i].amountPaid;
-
-        array<string, 10> row = {
-            records[i].bookingID,
-            records[i].scheduleID,
-            records[i].passengerName,
-            records[i].passengerContact,
-            records[i].cnicNumber,
-            seatCode,
-            seatTierToString(records[i].tier),
-            records[i].bookingTime,
-            amount.str(),
-            "Active"};
-
-        for (size_t column = 0; column < row.size(); ++column)
-            widths[column] = max(widths[column], row[column].size());
-        rows.push_back(row);
-    }
-
-    ofstream table(filePath, ios::trunc);
-    if (!table)
-        throw runtime_error("Could not open bookings file for writing: " +
-                            filePath);
-
-    auto writeBorder = [&]()
-    {
-        for (size_t width : widths)
-            table << '+' << string(width + 2, '-');
-        table << "+\n";
-    };
-
-    auto writeRow = [&](const array<string, 10> &row)
-    {
-        for (size_t column = 0; column < row.size(); ++column)
-            table << "| " << left << setw(static_cast<int>(widths[column]))
-                  << row[column] << ' ';
-        table << "|\n";
-    };
-
-    writeBorder();
-    writeRow(headers);
-    writeBorder();
-    for (const auto &row : rows)
-        writeRow(row);
-    writeBorder();
-
-    if (!table)
-        throw runtime_error("Could not write bookings table: " + filePath);
+    columns = schedule.domain == DomainType::AIRLINE ? 6 : BUS_COLUMNS;
+    rows = schedule.totalSeats > 0
+               ? (schedule.totalSeats + columns - 1) / columns
+               : BUS_ROWS;
+    rows = min(rows, 26);
 }
-
-
 
 void bookSeat(string scheduleID)
 {
-    
-    // Find the schedule for this booking.
-int scheduleIndex = findScheduleIndex(
-    schedules,
-    scheduleCount,
-    scheduleID
-);
 
-if (scheduleIndex == -1)
-{
-    cout << "Error: Schedule not found.\n";
-    return;
-}
-    
+    // Find the schedule for this booking.
+    int scheduleIndex = findScheduleIndex(
+        schedules,
+        scheduleCount,
+        scheduleID);
+
+    if (scheduleIndex == -1)
+    {
+        cout << "Error: Schedule not found.\n";
+        return;
+    }
+
     string seatCode;
     cout << "\nEnter seat number: ";
     cin >> seatCode;
 
-    int rows = BUS_ROWS;
-    int columns = BUS_COLUMNS;
-    if (schedules[scheduleIndex].domain == DomainType::AIRLINE)
-    {
-        rows = (schedules[scheduleIndex].totalSeats + 5) / 6;
-        columns = 6;
-    }
-    else if (schedules[scheduleIndex].domain == DomainType::TRAIN)
-    {
-        rows = (schedules[scheduleIndex].totalSeats + 3) / 4;
-        columns = 4;
-    }
+    int rows = 0;
+    int columns = 0;
+    getScheduleSeatDimensions(schedules[scheduleIndex], rows, columns);
 
-    if (seatCode.length() != 2)
+    if (!isValidSeatCode(seatCode))
     {
         cout << "Error: Invalid seat code.\n";
         return;
@@ -279,6 +207,13 @@ if (scheduleIndex == -1)
     if (!isValidSeatPosition(position, rows, columns))
     {
         cout << "Error: Invalid seat position.\n";
+        return;
+    }
+
+    if (position.row * columns + position.col >=
+        schedules[scheduleIndex].totalSeats)
+    {
+        cout << "Error: That seat does not exist in this schedule.\n";
         return;
     }
 
@@ -315,7 +250,9 @@ if (scheduleIndex == -1)
         }
 
         if (newBooking.passengerContact.length() == 11 &&
-            all_of(newBooking.passengerContact.begin(), newBooking.passengerContact.end(), ::isdigit))
+            all_of(newBooking.passengerContact.begin(),
+                   newBooking.passengerContact.end(),
+                   [](unsigned char ch) { return isdigit(ch) != 0; }))
             break;
 
         cout << "Error: Invalid contact number. Must be 11 digits. Please try again.\n";
@@ -331,23 +268,13 @@ if (scheduleIndex == -1)
         }
 
         if (newBooking.cnicNumber.length() == 13 &&
-            all_of(newBooking.cnicNumber.begin(), newBooking.cnicNumber.end(), ::isdigit))
+            all_of(newBooking.cnicNumber.begin(),
+                   newBooking.cnicNumber.end(),
+                   [](unsigned char ch) { return isdigit(ch) != 0; }))
             break;
 
         cout << "Error: Invalid CNIC number. Must be 13 digits. Please try again.\n";
     }
-
-    // cout << "Enter CNIC number: ";
-    // if (newBooking.cnicNumber.length() == 13)
-    // {
-    //     getline(cin, newBooking.cnicNumber);
-    // }
-
-    // else
-    // {
-    //     cout << "Error: Invalid CNIC number. Must be 13 digits.\n";
-    //     return;
-    // }
 
     int tierChoice = 0;
     cout << "\n========== SELECT SEAT TIER ==========\n";
@@ -376,11 +303,11 @@ if (scheduleIndex == -1)
     if (tierChoice == 1)
         newBooking.tier = SeatTier::Economy;
     else if (tierChoice == 2)
-        newBooking.tier = schedules[scheduleIndex].domain == DomainType::TRAIN ? SeatTier::Berth :
-                          schedules[scheduleIndex].domain == DomainType::AIRLINE ? SeatTier::EconomyPlus : SeatTier::Standard;
+        newBooking.tier = schedules[scheduleIndex].domain == DomainType::TRAIN ? SeatTier::Berth : schedules[scheduleIndex].domain == DomainType::AIRLINE ? SeatTier::EconomyPlus
+                                                                                                                                                          : SeatTier::Standard;
     else if (tierChoice == 3)
-        newBooking.tier = schedules[scheduleIndex].domain == DomainType::TRAIN ? SeatTier::Sleeper :
-                          schedules[scheduleIndex].domain == DomainType::AIRLINE ? SeatTier::Business : SeatTier::Executive;
+        newBooking.tier = schedules[scheduleIndex].domain == DomainType::TRAIN ? SeatTier::Sleeper : schedules[scheduleIndex].domain == DomainType::AIRLINE ? SeatTier::Business
+                                                                                                                                                            : SeatTier::Executive;
     else if (tierChoice == 4 && schedules[scheduleIndex].domain == DomainType::AIRLINE)
         newBooking.tier = SeatTier::FirstClass;
     else
@@ -394,43 +321,50 @@ if (scheduleIndex == -1)
         fare = 4800;
     if (schedules[scheduleIndex].domain == DomainType::AIRLINE)
     {
-        if (newBooking.tier == SeatTier::Economy) fare = 18500;
-        if (newBooking.tier == SeatTier::EconomyPlus) fare = 24050;
-        if (newBooking.tier == SeatTier::Business) fare = 37000;
-        if (newBooking.tier == SeatTier::FirstClass) fare = 55500;
+        if (newBooking.tier == SeatTier::Economy)
+            fare = 18500;
+        if (newBooking.tier == SeatTier::EconomyPlus)
+            fare = 24050;
+        if (newBooking.tier == SeatTier::Business)
+            fare = 37000;
+        if (newBooking.tier == SeatTier::FirstClass)
+            fare = 55500;
     }
     double discount = calculateDiscount(fare);
     newBooking.amountPaid = fare - discount;
     newBooking.bookingTime = getCurrentDateTime();
     newBooking.active = true;
 
-    bookings[bookingCount++] = newBooking;
+    bookings[bookingCount] = newBooking;
 
-// Mark the seat as booked in the bus seat map.
-Seat &seat = busSeats[position.row][position.col];
+    try
+    {
+        saveBookings("data/bookings.csv", bookings, bookingCount + 1);
+    }
+    catch (const exception &error)
+    {
+        bookings[bookingCount] = Booking{};
+        cout << "Error: " << error.what() << '\n';
+        return;
+    }
 
-seat.state = SeatState::Booked;
-seat.tier = newBooking.tier;
-seat.bookingID = newBooking.bookingID;
+    ++bookingCount;
+    schedules[scheduleIndex].seatStates[position.row][position.col] =
+        SeatState::Booked;
 
-// Also mark the seat as booked in the selected schedule.
-schedules[scheduleIndex].seatStates[position.row][position.col] =
-    SeatState::Booked;
+    if (schedules[scheduleIndex].domain == DomainType::BUS &&
+        isValidSeatPosition(position, BUS_ROWS, BUS_COLUMNS))
+    {
+        Seat &seat = busSeats[position.row][position.col];
+        seat.state = SeatState::Booked;
+        seat.tier = newBooking.tier;
+        seat.bookingID = newBooking.bookingID;
+    }
 
-try
-{
-    saveBookings("data/bookings.csv", bookings, bookingCount);
-}
-catch (const exception &error)
-{
-    cout << "Error: " << error.what() << '\n';
-    return;
-}
+    cout << "\nBooking saved successfully.\n";
 
-cout << "\nBooking saved successfully.\n";
-
-// Mudassir's function displays the complete ticket
-printTicket(newBooking);
+    // Mudassir's function displays the complete ticket
+    printTicket(newBooking);
 }
 
 void cancelBooking()
@@ -464,43 +398,46 @@ void cancelBooking()
     }
 
     SeatPos position = bookings[foundIndex].position;
+    const int scheduleIndex = findScheduleIndex(
+        schedules,
+        scheduleCount,
+        bookings[foundIndex].scheduleID);
 
-    if (isValidSeatPosition(position, BUS_ROWS, BUS_COLUMNS))
-    {
-        // Make the seat available in the bus seat map.
-        Seat &seat = busSeats[position.row][position.col];
-
-        seat.state = SeatState::Available;
-        seat.tier = SeatTier::Standard;
-        seat.bookingID = "";
-
-        // Find the schedule to which this booking belongs.
-        int scheduleIndex = findScheduleIndex(
-            schedules,
-            scheduleCount,
-            bookings[foundIndex].scheduleID
-        );
-
-        // Also make the seat available in the schedule's seat grid.
-        if (scheduleIndex != -1)
-        {
-            schedules[scheduleIndex].seatStates[position.row][position.col] =
-                SeatState::Available;
-        }
-    }
-
-    // Mark the booking as cancelled.
     bookings[foundIndex].active = false;
 
-    // Save the updated bookings to the CSV file.
     try
     {
         saveBookings("data/bookings.csv", bookings, bookingCount);
     }
     catch (const exception &error)
     {
+        bookings[foundIndex].active = true;
         cout << "Error: " << error.what() << '\n';
         return;
+    }
+
+    if (scheduleIndex != -1)
+    {
+        int rows = 0;
+        int columns = 0;
+        getScheduleSeatDimensions(schedules[scheduleIndex], rows, columns);
+
+        if (isValidSeatPosition(position, rows, columns) &&
+            position.row * columns + position.col <
+                schedules[scheduleIndex].totalSeats)
+        {
+            schedules[scheduleIndex].seatStates[position.row][position.col] =
+                SeatState::Available;
+        }
+
+        if (schedules[scheduleIndex].domain == DomainType::BUS &&
+            isValidSeatPosition(position, BUS_ROWS, BUS_COLUMNS))
+        {
+            Seat &seat = busSeats[position.row][position.col];
+            seat.state = SeatState::Available;
+            seat.tier = SeatTier::Standard;
+            seat.bookingID.clear();
+        }
     }
 
     cout << "\nBooking " << bookingID
