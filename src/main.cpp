@@ -39,12 +39,21 @@ static void showDomainMenu(DomainType domain)
         cout << "\nEnter choice: ";
 
         int choice = readChoice();
-        if (choice == -1) return;
-        if (choice == 5) return;
+        if (choice == -1)
+            return;
+        if (choice == 5)
+            return;
 
         if (choice == 1)
         {
-            displaySchedulesList(schedules, scheduleCount);
+            Schedule domainSchedules[MAX_SCHEDULES];
+            int domainScheduleCount = 0;
+            for (int i = 0; i < scheduleCount; ++i)
+            {
+                if (schedules[i].domain == domain)
+                    domainSchedules[domainScheduleCount++] = schedules[i];
+            }
+            displaySchedulesList(domainSchedules, domainScheduleCount);
         }
         else
         {
@@ -91,7 +100,7 @@ int main()
         initializeBusSeats();
         loadSchedules("data/schedules.txt", schedules, scheduleCount);
         loadBookings("data/bookings.csv", bookings, bookingCount,
-                    schedules, scheduleCount);
+                     schedules, scheduleCount);
 
         while (true)
         {
@@ -109,10 +118,14 @@ int main()
             int choice = readChoice();
             if (choice == -1)
                 return 0;
-            if (choice == 1) showDomainMenu(DomainType::BUS);
-            else if (choice == 2) showDomainMenu(DomainType::TRAIN);
-            else if (choice == 3) showDomainMenu(DomainType::AIRLINE);
-            else if (choice == 4) searchBooking();
+            if (choice == 1)
+                showDomainMenu(DomainType::BUS);
+            else if (choice == 2)
+                showDomainMenu(DomainType::TRAIN);
+            else if (choice == 3)
+                showDomainMenu(DomainType::AIRLINE);
+            else if (choice == 4)
+                searchBooking();
             else if (choice == 5)
                 displayOccupancyAndRevenueReport(schedules, scheduleCount,
                                                  bookings, bookingCount);
@@ -130,7 +143,8 @@ int main()
                 }
                 break;
             }
-            else cout << "Invalid choice. Please enter 1-6.\n";
+            else
+                cout << "Invalid choice. Please enter 1-6.\n";
         }
     }
     catch (const exception &error)

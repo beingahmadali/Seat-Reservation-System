@@ -1,5 +1,10 @@
--> Dummy Data output declared in types.h:
-3
-BUS B-101 Islamabad-Lahore 10 4 2500
-TRAIN T-202 GreenLine-Karachi 12 4 4800
-AIRLINE F-303 PK-301-Isb-Khi 15 6 18500
+# Three schedules per transport type; route is Islamabad to Lahore.
+BUS BUS-101 Islamabad-Lahore 10 4 2500
+BUS BUS-102 Islamabad-Lahore 10 4 2500
+BUS BUS-103 Islamabad-Lahore 10 4 2500
+TRAIN TRAIN-201 Islamabad-Lahore 12 4 4800
+TRAIN TRAIN-202 Islamabad-Lahore 12 4 4800
+TRAIN TRAIN-203 Islamabad-Lahore 12 4 4800
+AIRLINE AIR-301 Islamabad-Lahore 15 6 18500
+AIRLINE AIR-302 Islamabad-Lahore 15 6 18500
+AIRLINE AIR-303 Islamabad-Lahore 15 6 18500

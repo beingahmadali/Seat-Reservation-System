@@ -151,7 +151,7 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     cout << "\n================================================================\n";
     cout << " Seat Grid for " << schedule.scheduleID
          << "(" << routeTitle << ") - Base Fare: Rs. "
-         << fixed << setprecision(0) << baseFare;
+         << fixed << setprecision(0) << baseFare << "\n";
 
     if (schedule.domain == DomainType::BUS)
     {
@@ -165,7 +165,8 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     }
     else if (schedule.domain == DomainType::AIRLINE)
     {
-        cout << " | Economy: " << baseFare
+        cout << " | Economy: " << baseFare << endl
+             << " | EconomyPlus: " << (baseFare * 1.30) << endl
              << " | Business: " << (baseFare * 1.30);
     }
     cout << "\n====================================================================\n";
