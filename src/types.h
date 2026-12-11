@@ -1,95 +1,107 @@
+// Prevent this header from being included more than once in one source file.
 #ifndef TYPES_H
 #define TYPES_H
 
+// Use strings for names, IDs, routes, and times.
 #include <string>
+
+// Let this file use standard library names without the std:: prefix.
 using namespace std;
 
-const int MAX_SCHEDULES = 50; // Maximum number of schedules allowed
-const int MAX_BOOKINGS = 500; // Maximum number of bookings allowed
+// Set the maximum number of schedules stored by the program.
+const int MAX_SCHEDULES = 50;
+// Set the maximum number of bookings stored by the program.
+const int MAX_BOOKINGS = 500;
 
 
-// Bus seat layout
+// Set the number of rows in the bus seat grid.
 const int BUS_ROWS = 12;
+// Set the number of columns in the bus seat grid.
 const int BUS_COLUMNS = 4;
 
-// Bus Total Seats
+// Calculate the total number of seats in the bus grid.
 const int BUS_TOTAL_SEATS = BUS_ROWS * BUS_COLUMNS;
 
-// Supported transportation modes
+// List the transport types supported by the system.
 enum class DomainType
 {
+    // Identify a bus schedule.
     BUS,
+    // Identify a train schedule.
     TRAIN,
+    // Identify an airline schedule.
     AIRLINE
 };
 
-// Current state of a seat
+// List the possible states of a seat.
 enum class SeatState
 {
+    // This seat is free to book.
     Available,
+    // This seat has an active booking.
     Booked,
+    // This seat is held as reserved.
     Reserved
 };
 
-// Travel Levels for different classes of service
+// List the service tiers that bookings can use.
 enum class SeatTier
 {
-    Standard,    // Basic level of service (Bus, Train)
-    Executive,   // Bus and Train
-    Economy,     // Bus, Train, Aeroplane
-    ACBusiness,  // Aeroplane Business Class
-    Berth,       // Train Sleeper Class
-    Sleeper,     // Train Sleeper Class
-    EconomyPlus, // Aeroplane Economy Plus
-    Business,    // Aeroplane Business Class
-    FirstClass   // Premium level of service (Aeroplane)
+    Standard,    // Basic service tier.
+    Executive,   // Higher service tier for buses and trains.
+    Economy,     // Economy service tier.
+    ACBusiness,  // Air-conditioned business service tier.
+    Berth,       // Berth service tier for trains.
+    Sleeper,     // Sleeper service tier for trains.
+    EconomyPlus, // Higher economy service tier for airlines.
+    Business,    // Business service tier for airlines.
+    FirstClass   // Premium service tier for airlines.
 };
 
-/*
-Nested Structs for Seat Position, Seat Details, and Schedule Information
-*/
-
+// Store the row and column of a seat in a grid.
 struct SeatPos
 {
-    int row;    // Row number of the seat
-    int col; // Column number of the seat
+    int row; // Store the seat's zero-based row number.
+    int col; // Store the seat's zero-based column number.
 };
 
-/*
-Represents a single seat inside a 2-D schedule grid
-*/
+// Store the details for one seat.
 struct Seat
 {
-    string seatCode;  // Unique identifier for the seat (e.g., "A1", "B2")
-    SeatState state;  // Current state of the seat (Available, Booked, Reserved)
-    SeatTier tier;    // Tier of the seat (Standard, Executive, Economy, etc.)
-    string bookingID; // ID of the booking associated with the seat (if any)
+    string seatCode;  // Store the seat label, such as A1 or B2.
+    SeatState state;  // Store whether this seat is free, booked, or reserved.
+    SeatTier tier;    // Store the service tier assigned to this seat.
+    string bookingID; // Store the linked booking ID, if there is one.
 };
 
+// Store one transport schedule and its seat states.
 struct Schedule
 {
-    string scheduleID;                                 // Unique identifier for the schedule
-    DomainType domain;                                 // Type of transportation (Bus, Train, Airline)
-    string departureLocation;                          // Departure location
-    string arrivalLocation;                            // Arrival location
-    string departureTime;                              // Departure time (format: YYYY-MM-DD HH:MM)
-    string arrivalTime;                                // Arrival time (format: YYYY-MM-DD HH:MM)
-    int totalSeats;                                    // Total number of seats available
-    SeatState seatStates[MAX_SCHEDULES][MAX_BOOKINGS]; // Seat states for each seat in the schedule
+    string scheduleID; // Store the unique ID for this schedule.
+    DomainType domain; // Store whether it is a bus, train, or airline schedule.
+    string departureLocation; // Store the city where the trip starts.
+    string arrivalLocation; // Store the city where the trip ends.
+    string departureTime; // Store the scheduled departure date and time.
+    string arrivalTime; // Store the scheduled arrival date and time.
+    int totalSeats; // Store the number of seats on this schedule.
+    // Store seat states in a fixed-size two-dimensional array.
+    SeatState seatStates[MAX_SCHEDULES][MAX_BOOKINGS];
 };
 
+// Store the details for one passenger booking.
 struct Booking
 {
-    string bookingID;        // Unique identifier for the booking
-    string scheduleID;       // Associated schedule ID
-    string passengerName;    // Name of the passenger
-    string passengerContact; // Contact information of the passenger
-    string cnicNumber;       // CNIC number of the passenger
-    SeatPos position;        // Position of the booked seat
-    SeatTier tier;           // Tier of the booked seat
-    string bookingTime;      // Time when the booking was made (format: YYYY-MM-DD HH:MM)
-    double amountPaid;       // Amount paid for the booking
-    bool active;             // Indicates if the booking is active or canceled
+    string bookingID; // Store the unique ID for this booking.
+    string scheduleID; // Store the ID of the schedule being booked.
+    string passengerName; // Store the passenger's name.
+    string passengerContact; // Store the passenger's contact number.
+    string cnicNumber; // Store the passenger's CNIC number.
+    SeatPos position; // Store the row and column of the selected seat.
+    SeatTier tier; // Store the selected service tier.
+    string bookingTime; // Store when this booking was created.
+    double amountPaid; // Store the fare paid for the booking.
+    bool active; // Mark whether the booking is active or cancelled.
 };
 
+// End the header guard started at the top of this file.
 #endif
