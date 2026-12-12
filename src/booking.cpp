@@ -9,7 +9,7 @@
 // Provide character checks for numeric passenger information.
 #include <cctype>
 // Provide date and time functions.
-#include <ctime>    
+#include <ctime>
 // Provide console input and output.
 #include <iostream>
 // Provide standard exception types.
@@ -241,7 +241,6 @@ static void getScheduleSeatDimensions(const Schedule &schedule,
 // Run the full process of booking a seat on a schedule.
 void bookSeat(string scheduleID)
 {
-
     // Find the requested schedule in the loaded schedule array.
     int scheduleIndex = findScheduleIndex(
         schedules,

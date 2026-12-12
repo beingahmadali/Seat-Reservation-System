@@ -199,33 +199,33 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     // Get the default fare for this schedule's transport type.
     double baseFare = getDomainBaseFare(schedule.domain);
     // Print the schedule ID, route, and base fare.
-    cout << "\n================================================================\n";
+    // Print the schedule ID, route, and base fare using endl.
+    cout << endl << "================================================================" << endl;
     cout << " Seat Grid for " << schedule.scheduleID
-         << "(" << routeTitle << ") - Base Fare: Rs. "
-         << fixed << setprecision(0) << baseFare << "\n";
+         << " (" << routeTitle << ")" << endl << endl;
+    cout << " Base Fare   : Rs. " << fixed << setprecision(0) << baseFare << endl;
 
-    // Show bus service tiers and their example prices.
+    // Show bus service tiers on separate lines using endl.
     if (schedule.domain == DomainType::BUS)
     {
-        cout << " | Standard: " << baseFare
-             << " | Executive: " << baseFare * 1.30;
+        cout << " Standard    : Rs. " << baseFare << endl;
+        cout << " Executive   : Rs. " << (baseFare * 1.30) << endl;
     }
-    // Show train service tiers and their example prices.
+    // Show train service tiers on separate lines using endl.
     else if (schedule.domain == DomainType::TRAIN)
     {
-        cout << " | Economy: " << baseFare
-             << " | AC-Business: " << (baseFare * 1.30);
+        cout << " Economy     : Rs. " << baseFare << endl;
+        cout << " AC-Business : Rs. " << (baseFare * 1.30) << endl;
     }
-    // Show airline service tiers and their example prices.
+    // Show airline service tiers on separate lines using endl.
     else if (schedule.domain == DomainType::AIRLINE)
     {
-        cout << " | Economy: " << baseFare << endl
-             << " | EconomyPlus: " << (baseFare * 1.30) << endl
-             << " | Business: " << (baseFare * 1.30);
+        cout << " Economy     : Rs. " << baseFare << endl;
+        cout << " EconomyPlus : Rs. " << (baseFare * 1.30) << endl;
+        cout << " Business    : Rs. " << (baseFare * 2.00) << endl;
     }
     // Close the heading area.
-    cout << "\n====================================================================\n";
-
+    cout << "====================================================================" << endl;
     // Prepare variables that will hold the grid dimensions.
     int rows = 0;
     int cols = 0;
@@ -237,7 +237,7 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     // Print the number of every column in the grid.
     for (int col = 0; col < cols; ++col)
     {
-        cout << "Col " << setw(2) << left << (col + 1) << " ";
+       cout << "Col" << setw(2) << left << (col + 1) << "  ";
         if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
             (schedule.domain != DomainType::AIRLINE && col == 1))
         {
@@ -263,7 +263,7 @@ void displayScheduleSeatGrid(const Schedule &schedule)
             // Leave a blank cell when this position exceeds the schedule capacity.
             if (seatIndex >= schedule.totalSeats)
             {
-                cout << "[  ]";
+                cout << "[  ]  ";
                 // Keep the aisle gap aligned on an incomplete row.
                 if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
                     (schedule.domain != DomainType::AIRLINE && col == 1))
@@ -310,18 +310,18 @@ void displayScheduleSeatGrid(const Schedule &schedule)
             // Display booked seats in red.
             if (isBooked)
             {
-                cout << RED << "[XX]" << RESET;
+                cout << RED << "[XX]" << RESET << "   ";
             }
             // Display reserved seats in white.
             else if (isReserved)
             {
-                cout << WHITE << "[RR]" << RESET;
+                cout << WHITE << "[RR]" << RESET << "   ";
             }
             else
             {
                 // Create and display the code for an available seat in green.
                 string code = formatSeatCode(row, col);
-                cout << GREEN << "[" << setw(2) << left << code << "]" << RESET;
+                cout << GREEN << "[" << setw(2) << left << code << "]" << RESET << "   ";
             }
             // Add a visible aisle gap after the middle seat columns.
             if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
