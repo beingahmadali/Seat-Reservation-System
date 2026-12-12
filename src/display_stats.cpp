@@ -200,9 +200,11 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     double baseFare = getDomainBaseFare(schedule.domain);
     // Print the schedule ID, route, and base fare.
     // Print the schedule ID, route, and base fare using endl.
-    cout << endl << "================================================================" << endl;
+    cout << endl
+         << "================================================================" << endl;
     cout << " Seat Grid for " << schedule.scheduleID
-         << " (" << routeTitle << ")" << endl << endl;
+         << " (" << routeTitle << ")" << endl
+         << endl;
     cout << " Base Fare   : Rs. " << fixed << setprecision(0) << baseFare << endl;
 
     // Show bus service tiers on separate lines using endl.
@@ -237,7 +239,7 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     // Print the number of every column in the grid.
     for (int col = 0; col < cols; ++col)
     {
-       cout << "Col" << setw(2) << left << (col + 1) << "  ";
+        cout << "Col" << setw(2) << left << (col + 1) << "  ";
         if ((schedule.domain == DomainType::AIRLINE && col == 2) ||
             (schedule.domain != DomainType::AIRLINE && col == 1))
         {
@@ -369,6 +371,7 @@ void printTicket(const Booking &booking)
     cout << "| Amount Paid  : Rs. " << left << setw(30) << fixed << setprecision(2) << booking.amountPaid << "|\n";
     // Print the booking's current status.
     cout << "| Status       : " << left << setw(34) << (booking.active ? "CONFIRMED" : "CANCELLED") << "|\n";
+    cout << "Booking Found: " << (booking.active ? "Yes" : "No") << "\n";
     // Print the ticket's bottom border.
     cout << "+--------------------------------------------------+\n";
 }

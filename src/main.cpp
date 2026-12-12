@@ -14,6 +14,26 @@
 // Let this file use standard library names without the std:: prefix.
 using namespace std;
 
+bool adminLogin()
+{
+    string username, password;
+    cout << "Enter admin username: ";
+    getline(cin, username);
+
+    cout << "Enter password: ";
+    getline(cin, password);
+
+    // Check if the entered credentials are correct.
+    if (username == "admin" && password == "admin123")
+    {
+        return true;
+    }
+    else
+    {
+        cout << "Invalid credentials Try again.\n";
+        return false;
+    }
+}
 // Store all schedules for the running program.
 Schedule schedules[MAX_SCHEDULES];
 // Track how many entries in the schedules array are in use.
@@ -136,6 +156,39 @@ static void showDomainMenu(DomainType domain)
     }
 }
 
+static void showAdminPanel()
+{
+    while (true)
+    {
+        cout << "\n========== ADMIN PANEL ==========";
+        cout << "\n[1] View Occupancy and Revenue Report";
+        cout << "\n[2] Booking summary report";
+        cout << "\n[3] Back to main menu";
+        cout << "\nEnter choice: ";
+        int choice = readChoice();
+
+        if (choice == -1 || choice == 3)
+        {
+            return;
+        }
+
+        else if (choice == 1)
+        {
+            displayOccupancyAndRevenueReport(schedules, scheduleCount, bookings, bookingCount);
+        }
+
+        else if (choice == 2)
+        {
+            displaySummaryReport(bookings, bookingCount);
+        }
+
+        else
+        {
+            cout << "Invalid choice. Please enter 1-3.\n";
+        }
+    }
+}
+
 // Start the reservation system and handle its main menu.
 int main()
 {
@@ -161,7 +214,7 @@ int main()
             cout << "[2] Train Reservation\n";
             cout << "[3] Airline Reservation\n";
             cout << "[4] Search Booking\n";
-            cout << "[5] Occupancy and Revenue Report\n";
+            cout << "[5] Admin Panel\n";
             cout << "[6] Save All Records and Exit\n";
             cout << "Enter choice: ";
 
@@ -182,10 +235,18 @@ int main()
             // Search bookings by their identifying information.
             else if (choice == 4)
                 searchBooking();
-            // Display occupancy and revenue information.
+            // Open the admin panel after successful login.
             else if (choice == 5)
-                displayOccupancyAndRevenueReport(schedules, scheduleCount,
-                                                 bookings, bookingCount);
+            {
+                if (adminLogin())
+                    // {
+                    //     displayOccupancyAndRevenueReport(schedules, scheduleCount,
+                    //                                      bookings, bookingCount);
+                    // }
+                    showAdminPanel();
+                else
+                    cout << "Access denied. Returning to main menu.\n";
+            }
             // Save all bookings and leave the main menu.
             else if (choice == 6)
             {
