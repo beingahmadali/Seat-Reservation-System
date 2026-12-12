@@ -199,7 +199,7 @@ void displayScheduleSeatGrid(const Schedule &schedule)
     // Get the default fare for this schedule's transport type.
     double baseFare = getDomainBaseFare(schedule.domain);
     // Print the schedule ID, route, and base fare.
-   // Print the schedule ID, route, and base fare using endl.
+    // Print the schedule ID, route, and base fare using endl.
     cout << endl << "================================================================" << endl;
     cout << " Seat Grid for " << schedule.scheduleID
          << " (" << routeTitle << ")" << endl << endl;
