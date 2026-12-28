@@ -15,6 +15,7 @@ Seat-Reservation-System/
 ├── src/
 │   ├── types.h              # Shared constants, enum classes, and structs
 │   ├── main.cpp             # Startup, menus, admin panel, and program flow
+│   ├── gui_main.cpp         # SFML 3.1 desktop GUI entry point
 │   ├── booking.h            # Booking function declarations and shared booking storage
 │   ├── booking.cpp          # Booking, cancellation, search, validation, and fares
 │   ├── file_io.h            # File, logging, schedule lookup, and seat-grid declarations
@@ -134,6 +135,17 @@ g++ -std=c++17 -Wall -Wextra -Isrc src/main.cpp src/booking.cpp src/file_io.cpp 
 Run the executable from the repository root because the program uses relative paths such as `data/schedules.txt` and `data/bookings.csv`. Compile again after changing source files; compiling creates the executable but does not run it.
 
 `test_bus.cpp` is a separate smoke-test program with its own `main()` and must not be linked into the application executable alongside `src/main.cpp`.
+
+### SFML 3.1 GUI (MSYS2 UCRT64)
+
+From the repository root, compile and run the GUI with the UCRT64 compiler and SFML 3.1.0 libraries:
+
+```powershell
+C:\msys64\ucrt64\bin\g++.exe -std=c++17 -O2 -Wall -Wextra -Isrc src\gui_main.cpp src\file_io.cpp -o SeatReservationGUI.exe -lsfml-graphics -lsfml-window -lsfml-system
+.\SeatReservationGUI.exe
+```
+
+Run from the repository root so the GUI can access `data/schedules.txt`, `data/bookings.csv`, and `data/system.log`.
 
 ## Implementation Notes
 
