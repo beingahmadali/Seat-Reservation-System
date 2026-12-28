@@ -18,7 +18,8 @@ int main()
         Booking *bookings = new Booking[MAX_BOOKINGS];
         int bookingCount = 0;
 
-        loadBookings("data/bookings.csv", bookings, bookingCount, schedules, scheduleCount);        cout << "Loaded bookings: " << bookingCount << "\n";
+        loadBookings("data/bookings.csv", bookings, bookingCount, schedules, scheduleCount);
+        cout << "Loaded bookings: " << bookingCount << "\n";
 
         logEvent("data/system.log", "TEST", "Bus file_io & booking link test passed.");
         cout << "Log written successfully.\n";

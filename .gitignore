@@ -4,3 +4,7 @@
 *.exe
 test_bus.exe
 '@ | Set-Content -Path .gitignore -Encoding UTF8
+ ~$at_Reservation_System_Viva_Guide.docx
+ ~$*
+*.exe
+*.o

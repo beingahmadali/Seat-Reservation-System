@@ -393,7 +393,7 @@ void displaySchedulesList(const Schedule schedules[], int scheduleCount)
     cout << "+------------+-----------+-----------------------+---------------+-------------+---------------+\n";
 
     // Print each schedule as one table row.
-    for (int i = 0; i < scheduleCount; ++i)
+    for (int i = 0; i < scheduleCount; ++i) 
     {
         // Refer to this schedule without copying it.
         const Schedule &sch = schedules[i];

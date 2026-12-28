@@ -13,7 +13,6 @@ const int MAX_SCHEDULES = 50;
 // Set the maximum number of bookings stored by the program.
 const int MAX_BOOKINGS = 500;
 
-
 // Set the number of rows in the bus seat grid.
 const int BUS_ROWS = 12;
 // Set the number of columns in the bus seat grid.
@@ -77,13 +76,13 @@ struct Seat
 // Store one transport schedule and its seat states.
 struct Schedule
 {
-    string scheduleID; // Store the unique ID for this schedule.
-    DomainType domain; // Store whether it is a bus, train, or airline schedule.
+    string scheduleID;        // Store the unique ID for this schedule.
+    DomainType domain;        // Store whether it is a bus, train, or airline schedule.
     string departureLocation; // Store the city where the trip starts.
-    string arrivalLocation; // Store the city where the trip ends.
-    string departureTime; // Store the scheduled departure date and time.
-    string arrivalTime; // Store the scheduled arrival date and time.
-    int totalSeats; // Store the number of seats on this schedule.
+    string arrivalLocation;   // Store the city where the trip ends.
+    string departureTime;     // Store the scheduled departure date and time.
+    string arrivalTime;       // Store the scheduled arrival date and time.
+    int totalSeats;           // Store the number of seats on this schedule.
     // Store seat states in a fixed-size two-dimensional array.
     SeatState seatStates[MAX_SCHEDULES][MAX_BOOKINGS];
 };
@@ -91,16 +90,16 @@ struct Schedule
 // Store the details for one passenger booking.
 struct Booking
 {
-    string bookingID; // Store the unique ID for this booking.
-    string scheduleID; // Store the ID of the schedule being booked.
-    string passengerName; // Store the passenger's name.
+    string bookingID;        // Store the unique ID for this booking.
+    string scheduleID;       // Store the ID of the schedule being booked.
+    string passengerName;    // Store the passenger's name.
     string passengerContact; // Store the passenger's contact number.
-    string cnicNumber; // Store the passenger's CNIC number.
-    SeatPos position; // Store the row and column of the selected seat.
-    SeatTier tier; // Store the selected service tier.
-    string bookingTime; // Store when this booking was created.
-    double amountPaid; // Store the fare paid for the booking.
-    bool active; // Mark whether the booking is active or cancelled.
+    string cnicNumber;       // Store the passenger's CNIC number.
+    SeatPos position;        // Store the row and column of the selected seat.
+    SeatTier tier;           // Store the selected service tier.
+    string bookingTime;      // Store when this booking was created.
+    double amountPaid;       // Store the fare paid for the booking.
+    bool active;             // Mark whether the booking is active or cancelled.
 };
 
 // End the header guard started at the top of this file.
