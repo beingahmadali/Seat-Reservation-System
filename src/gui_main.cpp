@@ -7,6 +7,8 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <cmath>
+#include <cctype>
 #include <ctime>
 #include <deque>
 #include <fstream>
@@ -59,7 +61,15 @@ namespace
         Train,
         Airline,
         Search,
-        Reports
+        Reports,
+        Admin
+    };
+
+    enum class AdminDestructiveAction
+    {
+        None,
+        ClearLog,
+        ResetBookings
     };
 
     struct SeatGridLayout
@@ -89,7 +99,7 @@ namespace
     int focusedField = -1;
     bool selectAllText = false;
     bool cursorVisible = true;
-    std::array<std::string, 4> inputValues{};
+    std::array<std::string, 10> inputValues{};
     std::unordered_map<std::string, double> scheduleFares;
     std::vector<sf::RectangleShape> seatShapes;
     std::vector<std::string> seatLabels;
@@ -102,6 +112,13 @@ namespace
     std::string selectedRevenueText = "Revenue    Rs. 0";
     std::string reportTotalsText = "0 / 0 seats occupied     |     Rs. 0 revenue";
     std::deque<std::string> recentLogLines;
+    std::vector<std::string> adminLogLines;
+    std::vector<std::string> adminLogPreviews;
+    std::string adminLogCountLabel = "0 lines - scroll to browse";
+    int adminLogScroll = 0;
+    int selectedAdminSchedule = -1;
+    AdminDestructiveAction armedAdminAction = AdminDestructiveAction::None;
+    std::chrono::steady_clock::time_point adminConfirmDeadline{};
     sf::Vector2f pointerWorld{-1.f, -1.f};
     bool pointerKnown = false;
     std::string statusMessage = "Choose a schedule and seat to get started.";
@@ -171,11 +188,11 @@ namespace
         const float availableHeight = SeatPanelHeight - 150.f;
         seatGridLayout.cellWidth = std::min(
             72.f, (availableWidth - (seatGridLayout.columns - 1) *
-                                      seatGridLayout.gap) /
+                                        seatGridLayout.gap) /
                       seatGridLayout.columns);
         seatGridLayout.cellHeight = std::min(
             43.f, (availableHeight - (seatGridLayout.rows - 1) *
-                                       seatGridLayout.gap) /
+                                         seatGridLayout.gap) /
                       seatGridLayout.rows);
         const float gridWidth =
             seatGridLayout.columns * seatGridLayout.cellWidth +
@@ -191,11 +208,10 @@ namespace
             const int column = seatIndex % seatGridLayout.columns;
             sf::RectangleShape shape(
                 {seatGridLayout.cellWidth, seatGridLayout.cellHeight});
-            shape.setPosition({
-                seatGridLayout.startX +
-                    column * (seatGridLayout.cellWidth + seatGridLayout.gap),
-                seatGridLayout.startY +
-                    row * (seatGridLayout.cellHeight + seatGridLayout.gap)});
+            shape.setPosition({seatGridLayout.startX +
+                                   column * (seatGridLayout.cellWidth + seatGridLayout.gap),
+                               seatGridLayout.startY +
+                                   row * (seatGridLayout.cellHeight + seatGridLayout.gap)});
             shape.setOutlineThickness(1.f);
             seatShapes.push_back(shape);
             seatLabels.push_back(seatCode({row, column}));
@@ -215,6 +231,29 @@ namespace
             if (recentLogLines.size() > 8)
                 recentLogLines.pop_front();
         }
+    }
+
+    void loadAdminLog()
+    {
+        adminLogLines.clear();
+        adminLogPreviews.clear();
+        std::ifstream file("data/system.log");
+        std::string line;
+        while (std::getline(file, line))
+        {
+            adminLogLines.push_back(line);
+            constexpr std::size_t previewWidth = 56;
+            if (line.empty())
+                adminLogPreviews.emplace_back();
+            for (std::size_t start = 0; start < line.size();
+                 start += previewWidth)
+                adminLogPreviews.push_back(line.substr(start, previewWidth));
+        }
+        adminLogCountLabel =
+            std::to_string(adminLogLines.size()) + " records - scroll to browse";
+        constexpr int visibleLines = 14;
+        adminLogScroll = std::max(
+            0, static_cast<int>(adminLogPreviews.size()) - visibleLines);
     }
 
     void setStatus(const std::string &message, sf::Color color)
@@ -307,11 +346,10 @@ namespace
             std::ostringstream amount;
             amount << std::fixed << std::setprecision(0)
                    << revenue[static_cast<std::size_t>(i)];
-            reportRows.push_back({
-                schedules[i].scheduleID,
-                std::to_string(occupied[static_cast<std::size_t>(i)]) + "/" +
-                    std::to_string(schedules[i].totalSeats),
-                amount.str()});
+            reportRows.push_back({schedules[i].scheduleID,
+                                  std::to_string(occupied[static_cast<std::size_t>(i)]) + "/" +
+                                      std::to_string(schedules[i].totalSeats),
+                                  amount.str()});
         }
 
         std::ostringstream totals;
@@ -347,6 +385,9 @@ namespace
 
     void loadData()
     {
+        scheduleFares.clear();
+        selectedSchedule = -1;
+        setSelectedSeat({-1, -1});
         loadSchedules("data/schedules.txt", schedules, scheduleCount);
         loadScheduleFares();
         loadBookings("data/bookings.csv", bookings, bookingCount,
@@ -360,7 +401,20 @@ namespace
                 break;
             }
         }
+        if (selectedSchedule < 0 && scheduleCount > 0)
+        {
+            selectedSchedule = 0;
+            activeDomain = schedules[0].domain;
+            if (activePage == Page::Bus || activePage == Page::Train ||
+                activePage == Page::Airline)
+                activePage = static_cast<Page>(static_cast<int>(activeDomain));
+        }
         refreshDisplayCache();
+        rebuildSeatShapes();
+        loadRecentLog();
+        loadAdminLog();
+        searchResults.clear();
+        searchDisplayRows.clear();
     }
 
     void setText(sf::RenderWindow &window, const sf::Font &font,
@@ -428,10 +482,9 @@ namespace
         {
             static sf::RectangleShape highlight;
             highlight.setPosition({RightPanelX + 28.f, y + 28.f});
-            highlight.setSize({
-                std::min(inputText.getLocalBounds().size.x + 2.f,
-                         RightPanelWidth - 57.f),
-                20.f});
+            highlight.setSize({std::min(inputText.getLocalBounds().size.x + 2.f,
+                                        RightPanelWidth - 57.f),
+                               20.f});
             highlight.setFillColor(sf::Color(59, 130, 246, 110));
             window.draw(highlight);
         }
@@ -439,7 +492,7 @@ namespace
         if (active && cursorVisible)
         {
             const float cursorX = RightPanelX + 29.f +
-                                 inputText.getLocalBounds().size.x;
+                                  inputText.getLocalBounds().size.x;
             setText(window, font, "|", 14, cursorX, y + 29.f, TextColor);
         }
     }
@@ -610,9 +663,8 @@ namespace
         {
             static sf::RectangleShape highlight;
             highlight.setPosition({SearchX + 35.f, SearchY + 102.f});
-            highlight.setSize({
-                std::min(searchText.getLocalBounds().size.x + 2.f, 465.f),
-                20.f});
+            highlight.setSize({std::min(searchText.getLocalBounds().size.x + 2.f, 465.f),
+                               20.f});
             highlight.setFillColor(sf::Color(59, 130, 246, 110));
             window.draw(highlight);
         }
@@ -620,7 +672,7 @@ namespace
         if (focusedField == 3 && cursorVisible)
         {
             const float cursorX = SearchX + 36.f +
-                                 searchText.getLocalBounds().size.x;
+                                  searchText.getLocalBounds().size.x;
             setText(window, font, "|", 14, cursorX, SearchY + 103.f, TextColor);
         }
 
@@ -700,10 +752,115 @@ namespace
             if (row >= 9)
                 break;
             setText(window, font, line, 11,
-                    SearchX + 430.f, SearchY + 124.f +
-                                          static_cast<float>(row) * 31.f,
+                    SearchX + 430.f, SearchY + 124.f + static_cast<float>(row) * 31.f,
                     TextColor);
             ++row;
+        }
+    }
+
+    void drawAdminInput(sf::RenderWindow &window, const sf::Font &font,
+                        const std::string &label, int index,
+                        float x, float y, float width)
+    {
+        setText(window, font, label, 11, x, y, Muted);
+        static sf::RectangleShape field;
+        field.setSize({width, 34.f});
+        field.setPosition({x, y + 18.f});
+        field.setFillColor(PanelLight);
+        field.setOutlineColor(focusedField == index ? Accent : Border);
+        field.setOutlineThickness(focusedField == index ? 2.f : 1.f);
+        window.draw(field);
+
+        static sf::Text valueText(font);
+        valueText.setString(inputValues[static_cast<std::size_t>(index)]);
+        valueText.setCharacterSize(13);
+        valueText.setFillColor(inputValues[static_cast<std::size_t>(index)].empty()
+                                   ? Muted
+                                   : TextColor);
+        valueText.setPosition({x + 9.f, y + 25.f});
+        window.draw(valueText);
+        if (focusedField == index && cursorVisible)
+        {
+            setText(window, font, "|", 13,
+                    x + 9.f + valueText.getLocalBounds().size.x,
+                    y + 25.f, TextColor);
+        }
+    }
+
+    void drawAdminPage(sf::RenderWindow &window, const sf::Font &font)
+    {
+        const auto now = std::chrono::steady_clock::now();
+        const bool clearArmed = armedAdminAction == AdminDestructiveAction::ClearLog &&
+                                now < adminConfirmDeadline;
+        const bool resetArmed =
+            armedAdminAction == AdminDestructiveAction::ResetBookings &&
+            now < adminConfirmDeadline;
+
+        drawButton(window, font, "Reload from Disk",
+                   24.f, 145.f, 144.f, 40.f, Accent);
+        drawButton(window, font,
+                   clearArmed ? "Confirm Clear Log" : "Clear Log",
+                   176.f, 145.f, 156.f, 40.f,
+                   clearArmed ? SelectedColor : PanelLight);
+        drawButton(window, font,
+                   resetArmed ? "Confirm Reset All" : "Reset All Bookings",
+                   340.f, 145.f, 180.f, 40.f,
+                   resetArmed ? SelectedColor : BookedColor);
+        drawButton(window, font, "New Schedule",
+                   528.f, 145.f, 136.f, 40.f, PanelLight);
+        drawButton(window, font,
+                   selectedAdminSchedule >= 0 ? "Update Schedule" : "Add Schedule",
+                   672.f, 145.f, 144.f, 40.f, sf::Color(22, 163, 74));
+
+        drawPanel(window, 24.f, 197.f, 382.f, 465.f);
+        drawPanel(window, 418.f, 197.f, 414.f, 465.f);
+        setText(window, font, "ADD / EDIT SCHEDULE", 14,
+                40.f, 209.f, TextColor);
+        drawAdminInput(window, font, "DOMAIN",
+                       4, 40.f, 235.f, 170.f);
+        drawAdminInput(window, font, "SCHEDULE ID",
+                       5, 226.f, 235.f, 164.f);
+        drawAdminInput(window, font, "ROUTE",
+                       6, 40.f, 294.f, 170.f);
+        drawAdminInput(window, font, "ROWS",
+                       7, 226.f, 294.f, 76.f);
+        drawAdminInput(window, font, "COLUMNS",
+                       8, 40.f, 353.f, 76.f);
+        drawAdminInput(window, font, "BASE FARE",
+                       9, 226.f, 353.f, 164.f);
+        setText(window, font, "Select a schedule row below to edit it.",
+                11, 40.f, 409.f, Muted);
+
+        for (int i = 0; i < scheduleCount && i < 9; ++i)
+        {
+            const float y = 432.f + i * 24.f;
+            const bool selected = i == selectedAdminSchedule;
+            drawPanel(window, 36.f, y, 358.f, 22.f,
+                      selected ? PanelLight : Panel);
+            setText(window, font, schedules[i].scheduleID, 12,
+                    45.f, y + 2.f, selected ? Accent : TextColor);
+            setText(window, font, scheduleRouteLabels[static_cast<std::size_t>(i)],
+                    11, 158.f, y + 3.f, Muted);
+        }
+
+        setText(window, font, "FULL SYSTEM.LOG", 14,
+                434.f, 209.f, TextColor);
+        setText(window, font, adminLogCountLabel, 11,
+                434.f, 230.f, Muted);
+        constexpr int visibleLines = 14;
+        for (int row = 0; row < visibleLines; ++row)
+        {
+            const int index = adminLogScroll + row;
+            if (index >= static_cast<int>(adminLogPreviews.size()))
+                break;
+            setText(window, font, adminLogPreviews[static_cast<std::size_t>(index)], 11,
+                    434.f, 255.f + row * 27.f, TextColor);
+        }
+        if (clearArmed || resetArmed)
+        {
+            setText(window, font,
+                    "Click the same action again within 5 seconds to confirm.",
+                    11, 434.f, 642.f, SelectedColor);
         }
     }
 
@@ -715,15 +872,15 @@ namespace
         setText(window, font, "SEAT RESERVATION", 19, 26.f, 22.f, TextColor);
         setText(window, font, "BOOKING DESK", 11, 28.f, 51.f, Muted);
 
-        const std::array<const char *, 5> labels = {
-            "Bus", "Train", "Airline", "Search", "Reports"};
+        const std::array<const char *, 6> labels = {
+            "Bus", "Train", "Airline", "Search", "Reports", "Admin"};
         for (std::size_t i = 0; i < labels.size(); ++i)
         {
-            const float x = 292.f + static_cast<float>(i) * 174.f;
+            const float x = 266.f + static_cast<float>(i) * 151.f;
             const bool active = static_cast<int>(activePage) ==
                                 static_cast<int>(i);
             drawButton(window, font, labels[i],
-                       x, 26.f, 160.f, 43.f,
+                       x, 26.f, 142.f, 43.f,
                        active ? Accent : PanelLight);
         }
 
@@ -731,6 +888,8 @@ namespace
             drawSearchPage(window, font);
         else if (activePage == Page::Reports)
             drawReportsPage(window, font);
+        else if (activePage == Page::Admin)
+            drawAdminPage(window, font);
         else
         {
             drawScheduleList(window, font);
@@ -769,9 +928,8 @@ namespace
                         seatGridLayout.cellWidth, seatGridLayout.cellHeight))
                 continue;
 
-            setSelectedSeat({
-                seatIndex / seatGridLayout.columns,
-                seatIndex % seatGridLayout.columns});
+            setSelectedSeat({seatIndex / seatGridLayout.columns,
+                             seatIndex % seatGridLayout.columns});
             const int bookingIndex = bookingForSelectedSeat();
             if (bookingIndex >= 0)
             {
@@ -900,9 +1058,15 @@ namespace
 
     void choosePage(Page page)
     {
+        armedAdminAction = AdminDestructiveAction::None;
         activePage = page;
         focusedField = -1;
         selectAllText = false;
+        if (page == Page::Admin)
+        {
+            loadRecentLog();
+            loadAdminLog();
+        }
         if (page == Page::Reports)
             loadRecentLog();
         if (page == Page::Bus || page == Page::Train || page == Page::Airline)
@@ -943,11 +1107,10 @@ namespace
         for (int index : searchResults)
         {
             const Booking &booking = bookings[index];
-            searchDisplayRows.push_back({
-                booking.bookingID + "  |  " + booking.scheduleID +
-                    "  |  Seat " + seatCode(booking.position),
-                booking.passengerName + "  |  " + booking.cnicNumber +
-                    "  |  " + (booking.active ? "Active" : "Cancelled")});
+            searchDisplayRows.push_back({booking.bookingID + "  |  " + booking.scheduleID +
+                                             "  |  Seat " + seatCode(booking.position),
+                                         booking.passengerName + "  |  " + booking.cnicNumber +
+                                             "  |  " + (booking.active ? "Active" : "Cancelled")});
         }
         setStatus(searchResults.empty()
                       ? "No matching reservation found."
@@ -980,6 +1143,236 @@ namespace
         setStatus("This schedule has no available seats.", BookedColor);
     }
 
+    std::string domainToken(DomainType domain)
+    {
+        switch (domain)
+        {
+        case DomainType::BUS:
+            return "BUS";
+        case DomainType::TRAIN:
+            return "TRAIN";
+        case DomainType::AIRLINE:
+            return "AIRLINE";
+        }
+        return "BUS";
+    }
+
+    void clearAdminScheduleForm()
+    {
+        selectedAdminSchedule = -1;
+        for (std::size_t i = 4; i < inputValues.size(); ++i)
+            inputValues[i].clear();
+    }
+
+    void populateAdminScheduleForm(int index)
+    {
+        if (index < 0 || index >= scheduleCount)
+            return;
+        selectedAdminSchedule = index;
+        const Schedule &schedule = schedules[index];
+        const int columns = columnsFor(schedule);
+        inputValues[4] = domainToken(schedule.domain);
+        inputValues[5] = schedule.scheduleID;
+        inputValues[6] =
+            schedule.departureLocation + "-" + schedule.arrivalLocation;
+        inputValues[7] = std::to_string(rowsFor(schedule));
+        inputValues[8] = std::to_string(columns);
+        std::ostringstream fare;
+        fare << std::setprecision(10) << fareFor(schedule);
+        inputValues[9] = fare.str();
+    }
+
+    void reloadFromDisk()
+    {
+        armedAdminAction = AdminDestructiveAction::None;
+        clearAdminScheduleForm();
+        loadData();
+        logEvent("data/system.log", "ADMIN",
+                 "Reloaded schedules, bookings, and system log from disk.");
+        loadRecentLog();
+        loadAdminLog();
+        setStatus("Schedules, bookings, and system log reloaded from disk.",
+                  AvailableColor);
+    }
+
+    void clearSystemLog()
+    {
+        std::ofstream file("data/system.log", std::ios::trunc);
+        if (!file)
+            throw std::runtime_error("Could not clear data/system.log.");
+        file.close();
+        if (!file)
+            throw std::runtime_error("Could not finish clearing data/system.log.");
+        logEvent("data/system.log", "ADMIN", "Cleared system log.");
+        loadRecentLog();
+        loadAdminLog();
+        setStatus("System log cleared; the ADMIN action was recorded.",
+                  AvailableColor);
+    }
+
+    void resetAllBookings()
+    {
+        std::array<Booking, MAX_BOOKINGS> emptyBookings{};
+        saveBookings("data/bookings.csv", emptyBookings.data(), 0);
+        logEvent("data/system.log", "ADMIN", "Reset all booking records.");
+        clearAdminScheduleForm();
+        loadData();
+        setStatus("All booking records were reset.", AvailableColor);
+    }
+
+    void saveAdminSchedule()
+    {
+        const std::string &domainText = inputValues[4];
+        const std::string &scheduleID = inputValues[5];
+        const std::string &route = inputValues[6];
+        if (scheduleID.empty() || route.empty() ||
+            std::any_of(scheduleID.begin(), scheduleID.end(),
+                        [](unsigned char ch) { return std::isspace(ch) != 0; }) ||
+            std::any_of(route.begin(), route.end(),
+                        [](unsigned char ch) { return std::isspace(ch) != 0; }))
+            throw std::invalid_argument(
+                "Schedule ID and route are required and cannot contain spaces.");
+
+        DomainType domain;
+        if (domainText == "BUS")
+            domain = DomainType::BUS;
+        else if (domainText == "TRAIN")
+            domain = DomainType::TRAIN;
+        else if (domainText == "AIRLINE")
+            domain = DomainType::AIRLINE;
+        else
+            throw std::invalid_argument("Domain must be BUS, TRAIN, or AIRLINE.");
+
+        std::size_t rowsParsed = 0;
+        std::size_t columnsParsed = 0;
+        const int rows = std::stoi(inputValues[7], &rowsParsed);
+        const int columns = std::stoi(inputValues[8], &columnsParsed);
+        std::size_t fareParsed = 0;
+        const double fare = std::stod(inputValues[9], &fareParsed);
+        const int expectedColumns =
+            domain == DomainType::AIRLINE ? 6 : BUS_COLUMNS;
+        if (rowsParsed != inputValues[7].size() ||
+            columnsParsed != inputValues[8].size() ||
+            fareParsed != inputValues[9].size() ||
+            rows <= 0 || rows > 26 || columns != expectedColumns ||
+            !std::isfinite(fare) || fare <= 0.0 ||
+            route.find('-') == std::string::npos ||
+            route.front() == '-' || route.back() == '-')
+            throw std::invalid_argument(
+                "Check rows (1-26), columns, route, and positive fare.");
+
+        for (int i = 0; i < scheduleCount; ++i)
+        {
+            if (i != selectedAdminSchedule &&
+                schedules[i].scheduleID == scheduleID)
+                throw std::invalid_argument("Schedule ID already exists.");
+        }
+        if (selectedAdminSchedule < 0 && scheduleCount >= MAX_SCHEDULES)
+            throw std::runtime_error("Schedule storage is full.");
+
+        const bool editing = selectedAdminSchedule >= 0;
+        const std::string oldID =
+            editing ? schedules[selectedAdminSchedule].scheduleID : "";
+        if (editing && oldID != scheduleID)
+        {
+            for (int i = 0; i < bookingCount; ++i)
+            {
+                if (bookings[i].scheduleID == oldID)
+                    throw std::invalid_argument(
+                        "Schedule ID cannot change while bookings refer to it.");
+            }
+        }
+        if (editing)
+        {
+            for (int i = 0; i < bookingCount; ++i)
+            {
+                const Booking &booking = bookings[i];
+                if (booking.scheduleID == oldID &&
+                    (booking.position.row >= rows ||
+                     booking.position.col >= columns))
+                    throw std::invalid_argument(
+                        "Schedule dimensions cannot exclude an existing booking seat.");
+            }
+        }
+        std::ifstream source("data/schedules.txt");
+        if (!source)
+            throw std::runtime_error("Could not read data/schedules.txt.");
+        std::vector<std::string> lines;
+        std::string line;
+        bool replaced = false;
+        while (std::getline(source, line))
+        {
+            std::istringstream row(line);
+            std::string existingDomain;
+            std::string existingID;
+            if (row >> existingDomain >> existingID && editing &&
+                existingID == oldID)
+            {
+                std::ostringstream replacement;
+                replacement << domainText << ' ' << scheduleID << ' ' << route
+                            << ' ' << rows << ' ' << columns << ' '
+                            << inputValues[9];
+                lines.push_back(replacement.str());
+                replaced = true;
+            }
+            else
+            {
+                lines.push_back(line);
+            }
+        }
+        if (editing && !replaced)
+            throw std::runtime_error("The schedule to edit is no longer on disk.");
+        if (!editing)
+        {
+            std::ostringstream added;
+            added << domainText << ' ' << scheduleID << ' ' << route << ' '
+                  << rows << ' ' << columns << ' ' << inputValues[9];
+            lines.push_back(added.str());
+        }
+
+        std::ofstream output("data/schedules.txt", std::ios::trunc);
+        if (!output)
+            throw std::runtime_error("Could not write data/schedules.txt.");
+        for (const std::string &entry : lines)
+            output << entry << '\n';
+        output.close();
+        if (!output)
+            throw std::runtime_error("Could not finish writing data/schedules.txt.");
+
+        logEvent("data/system.log", "ADMIN",
+                 std::string(editing ? "Edited schedule " : "Added schedule ") +
+                     scheduleID + ".");
+        loadData();
+        selectedAdminSchedule =
+            findScheduleIndex(schedules, scheduleCount, scheduleID);
+        if (selectedAdminSchedule >= 0)
+            populateAdminScheduleForm(selectedAdminSchedule);
+        setStatus(std::string(editing ? "Updated schedule " : "Added schedule ") +
+                      scheduleID + ".",
+                  AvailableColor);
+    }
+
+    void requestAdminConfirmation(AdminDestructiveAction action)
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (armedAdminAction == action && now < adminConfirmDeadline)
+        {
+            armedAdminAction = AdminDestructiveAction::None;
+            if (action == AdminDestructiveAction::ClearLog)
+                clearSystemLog();
+            else if (action == AdminDestructiveAction::ResetBookings)
+                resetAllBookings();
+            return;
+        }
+
+        armedAdminAction = action;
+        adminConfirmDeadline = now + std::chrono::seconds(5);
+        setStatus(action == AdminDestructiveAction::ClearLog
+                      ? "Click Clear Log again within 5 seconds to confirm."
+                      : "Click Reset All Bookings again within 5 seconds to confirm.",
+                  SelectedColor);
+    }
+
     void handleMouseClick(const sf::RenderWindow &window,
                           const sf::View &activeView,
                           sf::Vector2i pixelPosition)
@@ -993,13 +1386,107 @@ namespace
         focusedField = -1;
         selectAllText = false;
 
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 6; ++i)
         {
-            const float tabX = 292.f + i * 174.f;
-            if (inside(x, y, tabX, 26.f, 160.f, 43.f))
+            const float tabX = 266.f + i * 151.f;
+            if (inside(x, y, tabX, 26.f, 142.f, 43.f))
             {
                 choosePage(static_cast<Page>(i));
                 return;
+            }
+        }
+
+        if (activePage == Page::Admin)
+        {
+            if (inside(x, y, 24.f, 145.f, 144.f, 40.f))
+            {
+                try
+                {
+                    reloadFromDisk();
+                }
+                catch (const std::exception &error)
+                {
+                    setStatus(std::string("Reload failed: ") + error.what(),
+                              BookedColor);
+                }
+                return;
+            }
+            if (inside(x, y, 176.f, 145.f, 156.f, 40.f))
+            {
+                try
+                {
+                    requestAdminConfirmation(AdminDestructiveAction::ClearLog);
+                }
+                catch (const std::exception &error)
+                {
+                    setStatus(std::string("Clear log failed: ") + error.what(),
+                              BookedColor);
+                }
+                return;
+            }
+            if (inside(x, y, 340.f, 145.f, 180.f, 40.f))
+            {
+                try
+                {
+                    requestAdminConfirmation(
+                        AdminDestructiveAction::ResetBookings);
+                }
+                catch (const std::exception &error)
+                {
+                    setStatus(std::string("Reset failed: ") + error.what(),
+                              BookedColor);
+                }
+                return;
+            }
+            if (inside(x, y, 528.f, 145.f, 136.f, 40.f))
+            {
+                armedAdminAction = AdminDestructiveAction::None;
+                clearAdminScheduleForm();
+                return;
+            }
+            if (inside(x, y, 672.f, 145.f, 144.f, 40.f))
+            {
+                armedAdminAction = AdminDestructiveAction::None;
+                try
+                {
+                    saveAdminSchedule();
+                }
+                catch (const std::exception &error)
+                {
+                    setStatus(std::string("Schedule save failed: ") +
+                                  error.what(),
+                              BookedColor);
+                }
+                return;
+            }
+
+            const std::array<std::array<float, 4>, 6> adminFields = {{
+                {{40.f, 253.f, 170.f, 34.f}},
+                {{226.f, 253.f, 164.f, 34.f}},
+                {{40.f, 312.f, 170.f, 34.f}},
+                {{226.f, 312.f, 76.f, 34.f}},
+                {{40.f, 371.f, 76.f, 34.f}},
+                {{226.f, 371.f, 164.f, 34.f}}
+            }};
+            for (std::size_t i = 0; i < adminFields.size(); ++i)
+            {
+                const auto &field = adminFields[i];
+                if (inside(x, y, field[0], field[1], field[2], field[3]))
+                {
+                    armedAdminAction = AdminDestructiveAction::None;
+                    focusedField = static_cast<int>(i) + 4;
+                    return;
+                }
+            }
+            for (int i = 0; i < scheduleCount && i < 9; ++i)
+            {
+                const float rowY = 432.f + i * 24.f;
+                if (inside(x, y, 36.f, rowY, 358.f, 22.f))
+                {
+                    armedAdminAction = AdminDestructiveAction::None;
+                    populateAdminScheduleForm(i);
+                    return;
+                }
             }
         }
 
@@ -1183,9 +1670,20 @@ namespace
         }
         else if (key.code == sf::Keyboard::Key::Tab)
         {
-            focusedField = focusedField >= 0 && focusedField < 2
-                               ? focusedField + 1
-                               : 0;
+            if (activePage == Page::Admin)
+                focusedField = focusedField >= 4 && focusedField < 9
+                                   ? focusedField + 1
+                                   : 4;
+            else if (activePage == Page::Search)
+                focusedField = focusedField == 3
+                                   ? 0
+                                   : (focusedField >= 0 && focusedField < 2
+                                          ? focusedField + 1
+                                          : 3);
+            else
+                focusedField = focusedField >= 0 && focusedField < 2
+                                   ? focusedField + 1
+                                   : 0;
             selectAllText = false;
         }
         else if (key.code == sf::Keyboard::Key::Escape)
@@ -1201,8 +1699,6 @@ int main()
     try
     {
         loadData();
-        rebuildSeatShapes();
-        loadRecentLog();
 
         sf::Font font;
         if (!font.openFromFile("C:/Windows/Fonts/arial.ttf") &&
@@ -1241,6 +1737,24 @@ int main()
                     pointerWorld =
                         mapMousePosition(window, mouse->position, activeView);
                     pointerKnown = true;
+                }
+                else if (const auto *wheel =
+                             event->getIf<sf::Event::MouseWheelScrolled>())
+                {
+                    const sf::Vector2f worldPosition =
+                        mapMousePosition(window, wheel->position, activeView);
+                    pointerWorld = worldPosition;
+                    pointerKnown = true;
+                    if (activePage == Page::Admin &&
+                        inside(worldPosition.x, worldPosition.y,
+                               418.f, 197.f, 414.f, 465.f))
+                    {
+                        adminLogScroll += wheel->delta > 0.f ? -3 : 3;
+                        const int maxScroll = std::max(
+                            0, static_cast<int>(adminLogPreviews.size()) - 14);
+                        adminLogScroll =
+                            std::clamp(adminLogScroll, 0, maxScroll);
+                    }
                 }
                 else if (const auto *typed = event->getIf<sf::Event::TextEntered>())
                 {
