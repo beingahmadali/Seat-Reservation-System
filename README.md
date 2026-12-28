@@ -115,7 +115,3 @@ Enter choice:
 
 - Shared types are defined in `src/types.h`: `DomainType`, `SeatState`, `SeatTier`, `SeatPos`, `Seat`, `Schedule`, and `Booking`.
 - Demo CLI admin credentials are hardcoded in `src/main.cpp` (`admin` / `admin123`) for demonstration only and are not production authentication.
-
-## Push to GitHub (PowerShell)
-
-
