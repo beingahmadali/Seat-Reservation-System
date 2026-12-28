@@ -1,4 +1,4 @@
-`
+
  ## Seat Reservation System
 
 A C++17 console application for managing seat reservations across bus, train, and airline schedules. Users can view schedules and seat grids, make or cancel bookings, and search active bookings. Schedule and booking data are loaded from and saved to files; the application also appends events to a system log.
